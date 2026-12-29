@@ -54,7 +54,7 @@ export function createHub(api) {
         button('Practice sounds in English letters',()=>open('primer'),'link'))
     }
     if(tab==='talk')return h('div',{className:'tc-list'},h(local.Pair),fold('Build your own sentences',h(session.Builder,{full:true})),h(Situation,{open}),
-      text('Use the mic for speech recognition or practice without recording. Your browser may send audio to its speech service. For playback alone, use the voice note below.'),
+      text('To listen back without sending a recording for recognition, use the voice note below.'),
       fold('Practice a voice note and listen back',h(Drill,{module:friends[pick]})))
     if(tab==='review')return h('section',{className:'tc-list'},label('Review • Listen and speak'),title('What needs another try?'),
       dueButton(),queue.slice(0,5).map(({kind,phrase:p})=>fold((kind==='listen'?'Listen':'Say')+' · '+p.en,h(Example,{p}),kind+p.id)),
@@ -80,7 +80,7 @@ export function createHub(api) {
       ['Take it into real life','Finish with a small task for a friend or relative.']
     ]
     return h('section',{className:'tc-list'},
-      h('div',{className:'tc-hero'},label('Today   /   Unit '+(unitIndex||'practice')+' · '+(scene?'Conversation':'About 15 min')),
+      h(local.Status,{small:true}),h('div',{className:'tc-hero'},label('Today   /   Unit '+(unitIndex||'practice')+' · '+(scene?'Conversation':'About 15 min')),
         h('div',{className:'tc-lead'},h('div',null,title(next.title),text(next.goal)),h(Penguin,{mood:'wave',size:79})),
         h('div',null,h('progress',{value:completed,max:course.length,'aria-label':'Course progress'}),text(completed+' of '+course.length+' activities practiced')),
         button(last?'Resume • Step '+(position(last.id).step+1):'Start today’s session',()=>open(next.id),'hero')),

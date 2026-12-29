@@ -120,16 +120,17 @@ assert.equal(typeof Coach.Say,'function')
 assert.equal(typeof Coach.Pair,'function')
 assert.ok(!script.includes('Recording saved for replay. Speech scoring is unavailable in this browser.'))
 const memory=new Map()
+scope.localStorage.removeItem=k=>memory.delete(k)
 scope.localStorage.setItem=(k,v)=>memory.set(k,v)
 scope.localStorage.getItem=k=>memory.get(k)??null
 scope.Blob=Blob
 scope.AbortSignal=AbortSignal
 scope.URL=URL
-let requests=[]
+let requests=[],health={ok:true,service:'Nischays Ai',ready:true}
 scope.fetch=async (u,options)=>{
   requests.push([u,options])
   return {ok:true,json:async()=>u.endsWith('/pair')?{token:'x'.repeat(43)}:u.endsWith('/health')?
-      {ok:true,service:'Nischays Ai'}:{text:'నమస్తే'}}
+      health:{text:'నమస్తే'}}
 }
 const setup=vm.runInNewContext(`(function(){
   let state=[],index=0
@@ -143,11 +144,26 @@ const setup=vm.runInNewContext(`(function(){
 const nodes=v=>Array.isArray(v)?v.flatMap(nodes):v&&typeof v==='object'?[v,...nodes(v.children)]:[]
 const scan=(tree,name)=>nodes(tree).find(n=>n.children?.includes(name))
 let screen=setup.render(setup.ui.Pair)
-assert.ok(scan(screen,'Connect local AI'))
+assert.ok(scan(screen,'Basic mode'))
+assert.ok(!nodes(screen).some(n=>n.tag==='input'))
 assert.equal(requests.length,0)
-nodes(screen).find(n=>n.tag==='input').props.onChange({target:{value:'code'}})
-await scan(setup.render(setup.ui.Pair),'Connect').props.onClick()
-assert.ok(scan(setup.render(setup.ui.Pair),'Local AI connected'))
+scope.location.hash='#telugu-connect='+'a'.repeat(48)
+await setup.ui.launch()
+assert.equal(requests.length,0)
+scope.location.origin='https://telugu-app.vercel.app'
+scope.location.pathname='/'
+scope.location.search=''
+scope.history={replaceState:(_,__,url)=>{assert.equal(url,'/');scope.location.hash=''}}
+scope.document.hidden=true
+scope.window.top={}
+await setup.ui.launch()
+assert.equal(requests.length,0)
+scope.window.self=scope.window.top
+await setup.ui.launch()
+assert.equal(scope.location.hash,'')
+assert.equal(JSON.parse(requests[0][1].body).code,'a'.repeat(48))
+setup.reset()
+assert.ok(scan(setup.render(setup.ui.Pair),'Local AI ready'))
 assert.equal(await setup.ui.transcribe(new Blob(['audio'])),'నమస్తే')
 assert.equal(requests.length,3)
 for(const [url,opt] of requests){
@@ -155,6 +171,33 @@ for(const [url,opt] of requests){
   assert.equal(opt.redirect,'error')
   if(!url.endsWith('/pair'))assert.equal(opt.headers.Authorization,'Bearer '+'x'.repeat(43))
 }
+// A normal repeat visit should only check readiness, without issuing another credential.
+health.ready=false
+await setup.ui.launch()
+setup.reset()
+assert.ok(scan(setup.render(setup.ui.Pair),'Getting your AI ready…'))
+assert.equal(requests.length,4)
+assert.ok(requests.at(-1)[0].endsWith('/health'))
+health.failed=true
+await setup.ui.refresh()
+setup.reset()
+assert.ok(scan(setup.render(setup.ui.Pair),'Some AI features could not start'))
+const originalFetch=scope.fetch
+scope.fetch=async()=>{throw Error('offline')}
+await setup.ui.refresh()
+setup.reset()
+assert.ok(setup.ui.paired())
+assert.ok(scan(setup.render(setup.ui.Pair),'Waiting for your PC'))
+scope.fetch=originalFetch
+health.ready=true
+await setup.ui.refresh()
+setup.reset()
+assert.ok(scan(setup.render(setup.ui.Pair),'Local AI ready'))
+scan(setup.render(setup.ui.Pair),'Disconnect this browser').props.onClick()
+assert.ok(!setup.ui.paired())
+await setup.ui.launch()
+assert.equal(requests.length,6)
+assert.equal(requests.filter(([u])=>u.endsWith('/pair')).length,1)
 memory.clear()
 setup.reset()
 const say=()=>setup.render(setup.ui.Say,{reply:get('greet-1'),onDone(){}})
@@ -163,12 +206,12 @@ const correct=say()
 assert.ok(scan(correct,'Continue'))
 assert.ok(!scan(correct,'One way to say it'))
 assert.ok(!scan(correct,'Got it'))
-assert.equal(requests.length,3)
-console.log('Passed: optional pairing, local requests, no unsolicited connection, one correct result.')
+assert.equal(requests.length,6)
+console.log('Passed: automatic local launch, readiness, offline recovery, disconnect, one correct result.')
 setup.reset()
 const noMic=()=>setup.render(setup.ui.Say,{reply:get('greet-1'),onDone(){}})
 scan(noMic(),'Say it without recording · Compare').props.onClick()
 const compare=noMic()
 assert.ok(scan(compare,'Got it')&&scan(compare,'One way to say it'))
 assert.ok(!scan(compare,'✓ Meaning matches'))
-assert.equal(requests.length,3)
+assert.equal(requests.length,6)

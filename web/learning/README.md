@@ -37,8 +37,10 @@ The older progress store, including past completion, remains intact. New step of
 
 ## Optional local speech and tutoring
 
-Speak → Connect local AI pairs only when the user enters a code. The companion runs on the same Windows PC at 127.0.0.1 port 8765. The service only accepts the production site origin for the narrowly scoped browser API. The browser token lives outside course backups. Disconnect to forget it in this browser. Re-pairing rotates it. The native API key is separate and should never be pasted into the site. Browsers may require local network permission.
+On the laptop, run Connect Telugu.cmd once. The desktop helper starts at Windows sign-in and opens the production origin once during setup. A one-use, short-lived ticket is delivered in the URL fragment, removed on load and exchanged directly with 127.0.0.1:8765. The browser remembers its scoped credential separately from learning progress. The native API key stays on the PC. A new connection replaces the previous browser credential.
+
+Today and Speak show the connection status. The app checks the local service on a remembered visit, on return to a visible tab and periodically while open. Unlinked browsers make no automatic local requests. To forget this browser use Speak → Disconnect this browser. Browser local network permission may be required.
 
 The service accepts raw microphone audio at /v1/transcribe?language=te, text objects at /v1/telugu and Telugu text at /v1/audio/speech. Paired mode never automatically sends audio to browser recognition on local failures. The model supplies coaching and possible meanings. Unknown audio and model guesses never receive automatic scores. Unpaired mode can use browser speech recognition or manual comparison. Browser recognition may send audio to the browser's provider.
 
-To check locally, run the companion, pair on the production domain, and try a question with a friend and an elder. Stop the companion and confirm a new local recording gives an unavailable message and no automatic grade. The bundled smoke tests simulate the voice API and have no access to real microphone audio.
+To check locally, run Connect Telugu.cmd, reopen the production site in the same browser, and try a question with a friend and an elder. Stop the companion and confirm a new local recording gives an unavailable message and no automatic grade. The bundled smoke tests simulate the voice API and have no access to real microphone audio.

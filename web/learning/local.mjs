@@ -1,4 +1,4 @@
-// Only pair on a user action. No credentials in URLs, exports or Vercel requests.
+// Only a desktop launch or a remembered device can contact the local service.
 export function localTools(api,tools){
   const {React,AudioButtons,audio,recognizer,useRecorder,canRecord,phrases}=api
   const {createElement:h,useState,useEffect,useRef}=React
@@ -6,13 +6,78 @@ export function localTools(api,tools){
   const local='http://127.0.0.1:8765'
   const keyName='telugu-local-ai-v1'
   function token(){try{return localStorage.getItem(keyName)||''}catch{return ''}}
+  const origin='https://telugu-app.vercel.app'
+  let ticket='',phase='basic',flight=null,timer,epoch=0
+  const listeners=new Set()
+  function publish(value){phase=value;for(const listener of listeners)listener(value)}
+  function useConnection(){
+    const [state,set]=useState(phase)
+    useEffect(()=>{listeners.add(set);set(phase);return()=>listeners.delete(set)},[])
+    return state
+  }
+  function enabled(){return !!(ticket||token())}
+  function disconnect(){
+    epoch++;ticket='';clearTimeout(timer);stop()
+    localStorage.removeItem(keyName);publish('basic')
+  }
+  function refresh(){
+    if(flight)return flight
+    if(!enabled()||location.origin!==origin||window.top!==window.self)return
+    const run=epoch
+    clearTimeout(timer)
+    if(phase==='basic')publish('connecting')
+    flight=(async()=>{
+      try{
+        if(ticket){
+          const info=await request('/pair',{code:ticket},60000)
+          if(run!==epoch)return
+          if(!/^[\w-]{40,50}$/.test(info.token))throw Error()
+          localStorage.setItem(keyName,info.token)
+          ticket=''
+        }
+        const health=await request('/health',undefined,10000)
+        if(run!==epoch)return
+        if(!health.ok||health.service!=='Nischays Ai')throw Error()
+        publish(health.ready===false?(health.failed?'failed':'warming'):health.ready===true?'ready':'legacy')
+      }catch(error){
+        if(run===epoch)publish(error.message==='unauthorized'?'expired':'offline')
+      }finally{
+        flight=null
+        if(run===epoch&&enabled()&&phase!=='expired'&&!document.hidden)
+          timer=setTimeout(refresh,phase==='warming'?1800:phase==='offline'?12000:45000)
+      }
+    })()
+    return flight
+  }
+  function launch(){
+    if(location.origin!==origin||window.top!==window.self)return
+    const match=/^#telugu-connect=([0-9a-f]{48})$/i.exec(location.hash||'')
+    if(match){
+      history.replaceState(history.state,'',location.pathname+(location.search==='?desktop=1'?'':location.search))
+      ticket=match[1]
+      if(flight){epoch++;return flight.then(refresh)}
+    }
+    return refresh()
+  }
+  if(location.origin===origin&&window.top===window.self){
+    window.addEventListener('hashchange',launch)
+    window.addEventListener('pageshow',launch)
+    window.addEventListener('storage',event=>{
+      if(event.key!==keyName&&event.key!==null)return
+      epoch++;clearTimeout(timer);ticket=''
+      publish(token()?'connecting':'basic')
+      Promise.resolve(flight).then(refresh)
+    })
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else refresh()})
+    launch()
+  }
   async function request(path,data,wait=45000){
     const raw=data instanceof Blob
     const headers=path==='/pair'?{}:{Authorization:'Bearer '+token()}
     if(!raw&&data)headers['Content-Type']='application/json'
     const res=await fetch(local+path,{cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',credentials:'omit',
       method:data?'POST':'GET',headers,body:raw?data:JSON.stringify(data),signal:AbortSignal.timeout(wait)})
-    if(!res.ok)throw Error(res.status===401?'Pair again with the code in Start AI.':'Local AI could not process that request.')
+    if(!res.ok)throw Error(res.status===401?'unauthorized':'Local AI could not process that request.')
     return path==='/v1/audio/speech'?res.blob():res.json()
   }
   const transcribe=async blob=>(await request('/v1/transcribe?language=te',blob)).text?.trim()||''
@@ -36,7 +101,8 @@ export function localTools(api,tools){
   function Microphone({receive,localOnly=false,disabled=false}){
     const [busy,working]=useState(false),[problem,warn]=useState(''),[playback,manual]=useState(false)
     const active=useRef(true)
-    const paired=!!token(), browser=!localOnly&&!paired&&recognizer.available()&&!playback
+    const connection=useConnection()
+    const paired=enabled(), browser=!localOnly&&!paired&&recognizer.available()&&!playback
     const recording=useRecorder(async blob=>{
       if(!active.current)return
       if(!paired){receive('',blob);return}
@@ -47,7 +113,7 @@ export function localTools(api,tools){
           if(heard)await receive(heard,blob)
           else warn('No clear words detected. Try a little closer. No score saved.')
         }
-      }catch{if(active.current)warn('Local AI did not respond. Open Start AI or reconnect under Speak. No score saved.')}
+      }catch{if(active.current)warn('Local AI did not respond. Check the connection in Speak. No score saved.')}
       finally{if(active.current)working(false)}
     })
     useEffect(()=>{active.current=true;return()=>{active.current=false;if(browser)recognizer.cancel()}},[browser])
@@ -64,6 +130,7 @@ export function localTools(api,tools){
       finally{if(active.current)working(false)}
     }
     const running=recording.status==='recording'
+    if(paired&&!running&&!busy&&!['ready','legacy'].includes(connection))return h(Status,{})
     const caption=busy?(browser?'Listening…':'Checking your words…'):running?'Finish speaking':recording.status==='waiting'?'Opening mic…':browser||paired?'Tap to speak':'Record for playback'
     return h('div',{className:'tc-mic'},
       (browser||canRecord())?button(caption,start,'primary',{disabled:disabled||busy||recording.status==='waiting'}):text('Microphone unavailable. Say it aloud and compare.'),
@@ -127,31 +194,32 @@ export function localTools(api,tools){
             h(Bookmark,{phrase:goal}),button('Continue without a score',()=>onDone(false,choice,undefined),'link'),
             take.heard&&button('That’s not what I said',retry,'link')))))
   }
+  const messages={
+    basic:'Basic mode',connecting:'Connecting to your PC…',warming:'Getting your AI ready…',
+    ready:'Local AI ready',legacy:'Local AI connected',offline:'Waiting for your PC',
+    failed:'Some AI features could not start',expired:'Reconnect this browser'
+  }
+  function Status({small=false}){
+    const state=useConnection()
+    if(state==='basic'&&small)return null
+    return h('div',{className:'tc-device','data-state':state},
+      h('strong',{role:'status'},messages[state]),
+      ['failed','expired','offline'].includes(state)&&h(React.Fragment,null,
+        text(state==='expired'?'Open Connect Telugu.cmd in Nischays Ai to link this browser.':
+             state==='failed'?'Open Connect Telugu.cmd to check the models.':
+             'Allow local network access for this site. If needed, open Connect Telugu.cmd in Nischays Ai.','tc-muted'),
+        state!=='expired'&&button('Check again',refresh,'link')))
+  }
   function Pair(){
-    const [status,set]=useState(token()?'Checking local AI…':'Basic mode')
-    const [code,enter]=useState(''),[busy,wait]=useState(false)
-    async function check(pair=false){
-      wait(true)
-      try{
-        if(pair){
-          const info=await request('/pair',{code:code.trim()},8000)
-          if(!/^[\w-]{40,50}$/.test(info.token))throw Error()
-          localStorage.setItem(keyName,info.token);enter('')
-        }
-        const info=await request('/health',undefined,5000)
-        if(!info.ok||info.service!=='Nischays Ai')throw Error()
-        set('Local AI connected')
-      }catch(err){set(err.message.includes('Pair again')?err.message:'Couldn’t reach your PC. Start AI and allow local network access for this site.')}
-      finally{wait(false)}
-    }
-    useEffect(()=>{if(token())check()},[])
-    const connected=status==='Local AI connected'
-    return h('section',{className:'tc-panel'},label('Voice and conversation'),h('h2',{className:'tc-title',role:'status'},status),
-      connected?h(React.Fragment,null,h(Talk),button('Disconnect local AI',()=>{stop();localStorage.removeItem(keyName);set('Basic mode')},'link')):
-      h('details',null,h('summary',null,'Connect local AI'),text('On this laptop, open Nischays Ai → Start AI.cmd. Paste the one-time code from that window. Keep the window open.'),
-        h('input',{className:'tc-search',placeholder:'Pairing code','aria-label':'Pairing code',autoComplete:'off',value:code,onChange:e=>enter(e.target.value)}),
-        button('Connect',()=>check(true),'primary',{disabled:busy||!code.trim()}),
-        token()&&h('div',null,button('Check connection',()=>check(),'link',{disabled:busy}),button('Return to basic mode',()=>{localStorage.removeItem(keyName);set('Basic mode')},'link'))))
+    const state=useConnection()
+    const connected=['ready','legacy'].includes(state)
+    const [started,keep]=useState(connected)
+    useEffect(()=>{if(connected)keep(true);if(state==='basic')keep(false)},[connected,state])
+    return h('section',{className:'tc-panel'},label('Voice and conversation'),h(Status),
+      state==='basic'?text('Run Connect Telugu.cmd once on this PC to enable local speech and conversation. This browser will remember your connection.','tc-muted'):
+      h(React.Fragment,null,
+        (connected||started)&&state!=='basic'&&h(Talk),
+        button('Disconnect this browser',()=>{keep(false);disconnect()},'link')))
   }
   function Talk(){
     const [mode,select]=useState('Friend'),[lines,set]=useState([]),[working,busy]=useState(false)
@@ -184,7 +252,7 @@ export function localTools(api,tools){
           known:phrases.filter(p=>known[p.id]).sort((a,b)=>known[b.id].last-known[a.id].last).slice(0,24).map(p=>p.roman)},90000)
         if(id!==seq.current)return
         set([...lines,{...ans,heard:draft}]);hear('');busy(false);listen(ans)
-      }catch{if(seq.current===id){warn('No reply received. Check Start AI and try again.');busy(false)}}
+      }catch{if(seq.current===id){warn('No reply received. Check your local AI connection and try again.');busy(false)}}
     }
     if(finished)return h('div',{className:'tc-list'},label('Conversation recap · '+lines.length+' replies'),
       lines.map((row,i)=>h('div',{key:i,className:'tc-example'},text(romanize(row.heard),'tc-roman'),text(romanize(row.meaning)||'Meaning uncertain'),row.tip&&text(romanize(row.tip),'tc-tip'))),
@@ -201,5 +269,5 @@ export function localTools(api,tools){
       h(Microphone,{localOnly:true,receive:value=>hear(value)}),
       lines.length>0&&button('Finish and review',()=>{stop();end(true)},'link',{disabled:working}))
   }
-  return {Say,Pair,transcribe,paired:()=>!!token()}
+  return {Say,Pair,Status,transcribe,paired:enabled,refresh,launch}
 }

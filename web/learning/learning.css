@@ -81,3 +81,11 @@ main,section,.tc-list>*{min-width:0}
 .tc-say .tc-panel .tc-btn,.tc-say .tc-example{margin-top:0}
 .tc-say .tc-feedback{gap:5px}
 .tc-say .tc-title{font-size:1.25rem}
+
+.tc-device{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;color:#42556d;font-size:.95rem}
+.tc-device strong{display:inline-flex;align-items:center;gap:.55rem}
+.tc-device strong::before{content:"";width:.58rem;height:.58rem;border-radius:50%;background:#8795aa}
+.tc-device[data-state=ready] strong,.tc-device[data-state=legacy] strong{color:#087363}
+.tc-device[data-state=ready] strong::before,.tc-device[data-state=legacy] strong::before{background:#0a9981}
+.tc-device:is([data-state=offline],[data-state=failed],[data-state=expired]) strong::before{background:#d9891c}
+.tc-device .tc-muted{flex-basis:100%;margin:0}
