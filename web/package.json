@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && NODE_OPTIONS=--experimental-global-webcrypto vite build",
+    "build": "node learning/restore.mjs",
+    "build:legacy": "tsc -b && NODE_OPTIONS=--experimental-global-webcrypto vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "gen-audio": "node scripts/gen-audio.mjs",

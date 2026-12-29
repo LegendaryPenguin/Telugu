@@ -16,7 +16,9 @@ This directory extends that exact production build. The adapter runs at build ti
 
 ## Build and test
 
-Use Node 24. In web, supply the original prebuilt archive as course.tgz, or point COURSE_STATIC at a local copy of the original .vercel/output/static directory. Keep private deployment archives out of git. Run these commands in a fresh working directory with the learning folder present.
+Use Node 24. Run npm run build from web to recover the pinned public assets and apply the learning module. Git deployments use this path automatically. The 724 original static files are verified against static-files.json before the build runs. The Vercel project must retain the original deployment for this recovery path. If an asset is missing or changed, the build stops before release. npm run dev and npm run build:legacy still refer to the older TypeScript app. Use npm run preview after npm run build to view the updated site locally.
+
+For an offline build, supply the original prebuilt archive as course.tgz, or point COURSE_STATIC at a local copy of the original .vercel/output/static directory. Keep private deployment archives out of git. Run these commands in a fresh working directory with the learning folder present.
 
     node learning/build.mjs
     node learning/test.mjs
