@@ -1,0 +1,57 @@
+.tc-list,.tc-panel,.tc-pattern,.tc-feedback,.tc-example,.tc-hero{display:grid;gap:12px;min-width:0;color:#23334c;overflow-wrap:anywhere;text-align:left}
+.tc-list{margin-bottom:20px;gap:16px}
+.tc-panel,.tc-pattern,.tc-feedback,.tc-hero{padding:18px;border-radius:20px;border:2px solid #e3eaf3;background:white}
+details.tc-panel:not([open]){display:block}
+.tc-list summary,.tc-pattern summary,.tc-panel summary{cursor:pointer;font-weight:800;line-height:1.5;color:#214dac;min-height:32px;padding:5px 0}
+.tc-list details[open]>summary,.tc-pattern details[open]>summary{margin-bottom:10px}
+.tc-list details details,.tc-pattern details .tc-btn,.tc-panel .tc-btn{margin-top:8px}
+.tc-list .tc-title{font-size:clamp(1.24rem,4.4vw,1.52rem);font-weight:900;line-height:1.18;letter-spacing:-.025em;margin:0}
+.tc-copy,.tc-tip,.tc-hint{font-size:1rem;line-height:1.48;font-weight:600;color:#465a72}
+.tc-label{font-size:.77rem;text-transform:uppercase;font-weight:900;letter-spacing:.075em;color:#2159bd}
+.tc-hero{background:#2554cb;border-color:#234cb0;box-shadow:0 4px 0 #173881;padding:21px;gap:17px;color:white}
+.tc-hero .tc-label,.tc-hero .tc-copy{color:#edf4ff}
+.tc-lead{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tc-lead svg{flex-shrink:0}
+.tc-lead .tc-copy{margin-top:8px}
+.tc-hero progress{width:100%;height:9px;border:0;border-radius:12px;overflow:hidden;appearance:none;background:#5078d6}
+.tc-hero progress::-webkit-progress-bar{background:#5078d6}
+.tc-hero progress::-webkit-progress-value{background:#9af4ce}
+.tc-hero progress::-moz-progress-bar{background:#9af4ce}
+.tc-btn,.tc-search{min-height:44px;font:inherit;font-weight:800;border-radius:14px;border:2px solid transparent;line-height:1.3;transition:background-color .12s,transform .12s;cursor:pointer;min-width:0;padding:10px 13px}
+.tc-search{border-color:#c8d5e6;width:100%;cursor:text}
+.tc-btn:focus-visible,.tc-search:focus-visible,summary:focus-visible{outline:3px solid #d08200;outline-offset:3px}
+.tc-btn:active{transform:translateY(2px)}
+.tc-btn:disabled{cursor:default;background:#f2f6fa;color:#53647b;box-shadow:none}
+.tc-btn.primary,.tc-btn.hero{background:#2456cb;color:white;box-shadow:0 3px 0 #133c9e;width:100%}
+.tc-btn.hero{background:white;color:#1947b3;box-shadow:0 3px 0 #b9d0ff}
+.tc-btn.quiet,.tc-btn.option,.tc-btn.selected{color:#1948ac;background:#eaf1ff}
+.tc-btn.option,.tc-btn.selected,.tc-btn.row{width:100%;text-align:left}
+.tc-btn.selected{border-color:#2858ca;background:#dfeaff}
+.tc-btn.row{border-color:#dae3ee;padding:14px 16px;background:white;box-shadow:0 2px 0 #e3eaf3}
+.tc-btn.row strong{font-weight:900;font-size:1.08rem}
+.tc-btn.row small{display:block;color:#485e77;font-size:.94rem;font-weight:600;margin-top:5px;line-height:1.45}
+.tc-btn.link{color:#204fae;text-decoration:underline;text-underline-offset:3px;font-size:.94rem;padding:8px}
+.tc-btn.row:hover,.tc-btn.link:hover,.tc-btn.option:not(:disabled):hover{background:#eff5ff}
+.tc-tabs,.tc-nav{display:flex;gap:6px;width:100%;flex-wrap:wrap}
+.tc-tabs .tc-btn{flex:1;padding:9px 5px}
+.tc-nav .tc-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 1px;font-size:.87rem;color:#53677e}
+.tc-nav .active{color:#204da8;background:#e7f1ff}
+.tc-pattern{background:#f0f6ff;border-color:#d7e6ff;gap:7px;margin:12px 0}
+.tc-pattern h3,.tc-roman{font-size:1.25rem;color:#1d3551;font-weight:900;line-height:1.3}
+.tc-example{background:#e5f8f1;border-radius:15px;padding:14px;gap:6px;margin-top:12px}
+.tc-feedback{background:#fff4e3;border-color:#ffdda2;gap:5px}
+.tc-feedback .tc-label{color:#924610}
+.tc-feedback.ok{background:#e3f8ee;border-color:#bcf0d9}
+.tc-feedback.ok .tc-label{color:#036049}
+.tc-tip{font-weight:800;margin-top:5px;color:#203f5f}
+.tc-hint{color:#135b50}
+main,section,.tc-list>*{min-width:0}
+@media(max-width:380px){.tc-hero,.tc-panel,.tc-feedback,.tc-pattern{padding:13px}.tc-lead svg{width:53px;height:auto}.tc-nav{gap:1px}.tc-copy{font-size:.94rem}}
+@media(min-width:960px){.tc-hero{padding:26px}.tc-hero .tc-title{font-size:1.8rem}.tc-lead svg{width:108px;height:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tc-swap{border:1px solid #d5e1fb;background:#fff;display:grid;gap:9px;border-radius:14px;padding:14px;margin-top:6px}
+.tc-swap mark{background:#bcf5de;color:#06493f;border-radius:5px;padding:0 2px}
+.tc-swap .tc-tip{font-size:.94rem;margin-bottom:10px}
+.tc-swap .tc-tabs .tc-btn{flex:1 1 96px}
+.tc-pattern summary{font-size:1rem;margin-top:4px}
+.tc-list>.tc-panel>summary{display:list-item}

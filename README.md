@@ -1,3 +1,7 @@
+# Current spoken course
+
+The [live Telugu course](https://telugu-app.vercel.app/) uses the [learning module and preview workflow](web/learning/README.md). The original Vite source below predates the production course. Use the pinned build instructions to preserve the live lessons and audio.
+
 # Telugu — a personal app for learning to *speak* Telangana Telugu
 
 A single-user web app for one goal: **speaking and understanding colloquial Telangana Telugu** well enough
