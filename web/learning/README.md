@@ -44,3 +44,11 @@ Today and Speak show the connection status. The app checks the local service on 
 The service accepts raw microphone audio at /v1/transcribe?language=te, text objects at /v1/telugu and Telugu text at /v1/audio/speech. Paired mode never automatically sends audio to browser recognition on local failures. The model supplies coaching and possible meanings. Unknown audio and model guesses never receive automatic scores. Unpaired mode can use browser speech recognition or manual comparison. Browser recognition may send audio to the browser's provider.
 
 To check locally, run Connect Telugu.cmd, reopen the production site in the same browser, and try a question with a friend and an elder. Stop the companion and confirm a new local recording gives an unavailable message and no automatic grade. The bundled smoke tests simulate the voice API and have no access to real microphone audio.
+
+## Hands-free turns
+
+Choose Start hands-free on a phrase to enable listening for this lesson. A local device voice can read English recall prompts. Telugu partner audio finishes before recording begins. Clear matches advance after a short delay. A known mismatch gets one modeled retry. Ambiguous answers pause for comparison. Use Pause, Escape, or switch tabs to stop. Non-speaking activities keep the mic off. Restart after leaving a lesson. On unlinked devices the browser recognition option carries its own service notice.
+
+Speak offers five situations with a friend or elder. A connected learner can continue a lesson with an optional unscripted exchange. The local tutor gets the situation, recent turns and familiar expressions. Corrections appear at the end. The site keeps one partner expression and its English meaning for later practice. It stores no conversation recordings. Repeated phrases can return in future warm-ups. Editing a transcript never awards an automatic score.
+
+Run node web/learning/voice-test.cjs from the course build directory after building to exercise the bundled React player with simulated audio and a simulated local tutor. Real mic permissions, device voices and recognition quality require a device check.

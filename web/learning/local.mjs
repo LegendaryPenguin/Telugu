@@ -139,60 +139,134 @@ export function localTools(api,tools){
         h(React.Fragment,null,'Your browser may send audio to its speech service. ',canRecord()&&button('Playback only',()=>manual(true),'link')):
         h(React.Fragment,null,'Playback only · No translation or score. ',recognizer.available()&&button('Use browser recognition',()=>manual(false),'link'))))
   }
-  function Say({reply,partner,situation,choices,hideCue,onDone}){
+  const controls=voiceTools(api,tools,{enabled,useConnection,stop,transcribe,request})
+  const {useVoice,Start,Bar,Capture,Prompt,Cue,Edit}=controls
+  const {Talk,LessonTalk,Recent}=conversations(api,tools,{...controls,useConnection,request,stop,Microphone,player})
+  function Teach({Card,voice,...props}){
+    const [started,remember]=useState(!!voice.mode)
+    useEffect(()=>{if(voice.mode)remember(true)},[voice.mode])
+    return started||voice.mode?h(Say,{repeat:true,reply:props.phrase,example:props.example,voice,onDone:props.onNext}):
+      h(Card,{...props,voice})
+  }
+  function LearnAction({phrase,voice}){
+    return h('div',{className:'tc-learn'},h(Bookmark,{phrase}),
+      voice.notice&&text(voice.notice,'tc-warn'),h(Start,{voice}))
+  }
+  function Say({reply,partner,situation,choices,hideCue,onDone,voice,repeat=false,example,lessonId}){
     const [choice,pick]=useState(),[take,save]=useState(),[meaning,show]=useState(false),[cue,hint]=useState(false)
-    const [pending,wait]=useState(false),[note,update]=useState(null)
-    const serial=useRef(0)
+    const [pending,wait]=useState(false),[note,update]=useState(null),[edit,editing]=useState(false)
+    const [hindi,toggle]=useState(storage.get('hindi')===true)
+    const [intro,queue]=useState(true),[tries,count]=useState(0),[manual,single]=useState(false)
+    const serial=useRef(0),sent=useRef(false)
     const source=useClip(take?.blob)
     const goal=choices&&choice!==undefined?choices.replies[choice]:reply
     const needsChoice=!!choices&&choice===undefined
+    const running=!!voice?.mode
+    const hintData=guides[lessonId?.replace(/^family-/,'')]
+    const skilled=(storage.get('skills')||{})[goal.id]?.mastered
+    const hide=hideCue||partner&&skilled
     useEffect(()=>{
-      if(partner)audio.speak(partner.te,{variant:'partner',rate:1})
+      if(partner&&!running)audio.speak(partner.te,{variant:'partner',rate:1})
       return ()=>{serial.current++;stop()}
     },[partner])
-    async function receive(heard,blob){
+    function receive(heard,blob,edited=false){
       const result=guide.assess(heard,goal),id=++serial.current
-      save({heard,blob,choice,result});update(null)
-      if(heard&&!result.known&&token()){
-        wait(true)
-        try{
-          const advice=await request('/v1/telugu',{mode:'coach',heard,goal:{en:goal.en,roman:goal.roman}},45000)
-          if(id===serial.current)update(advice)
-        }catch{if(id===serial.current)update({tip:'Translation unavailable. Compare the example or retry.'})}
-        finally{if(id===serial.current)wait(false)}
-      }
+      const needsCoach=!!(heard&&!result.known&&token())
+      save({heard,blob,choice,result,edited});update(null);wait(needsCoach);editing(false)
+      if(needsCoach)request('/v1/telugu',{mode:'coach',heard,goal:{en:goal.en,roman:goal.roman}},45000)
+        .then(advice=>{if(id===serial.current)update(advice)})
+        .catch(()=>{if(id===serial.current)update({tip:'Translation unavailable. Compare the example or retry.'})})
+        .finally(()=>{if(id===serial.current)wait(false)})
     }
-    function retry(){serial.current++;save(null);update(null);wait(false);stop()}
-    const result=take?.result
-    const matched=result?.score===100
-    const supported=cue||meaning
+    function retry(){
+      serial.current++;save(null);update(null);wait(false);editing(false);stop();queue(false)
+      count(tries+1)
+    }
+    const result=take?.result,matched=result?.score===100
+    const supported=cue||meaning||take?.edited||tries>0
     const graded=result?.score!==undefined&&!supported
-    const prompt=hideCue&&!cue?(partner?'Listen and answer in your own words.':'Start the conversation.'):(situation||goal.en)
+    const prompt=hide&&!cue?(partner?'Listen and reply.':'Start the conversation.'):(situation||goal.en)
     const translation=result?.en||romanize(note?.meaning)
-    const next=self=>{stop();confirmAttempt(goal,{...take,self},supported,onDone)}
+    const next=self=>{
+      if(sent.current)return
+      sent.current=true;stop()
+      if(repeat)return onDone()
+      if(tries>0&&matched&&!take.edited&&self===undefined){
+        // The learner needed the example. Revisit without scoring the recognition error.
+        const bank=storage.get('guidedRetries')||{}
+        storage.set('guidedRetries',{...bank,[goal.id]:Date.now()})
+      }
+      confirmAttempt(goal,{...take,self},supported,onDone)
+    }
+    useEffect(()=>{
+      if(!take||!running||edit||pending)return
+      if(!matched&&(tries>0||result.score===undefined&&!result.fix)){
+        voice.pause()
+        return
+      }
+      if(matched){
+        const id=setTimeout(()=>{if(!document.hidden)next()},2400)
+        return ()=>clearTimeout(id)
+      }
+    },[take,running,pending,edit])
+    function correct(){voice?.pause();editing(true)}
+    const model=h('div',{className:'tc-model'},text(goal.roman,'tc-roman'),text(goal.en))
+    const tip=result?.tip&&result.known?result.tip:romanize(note?.tip)
+    const status=matched?'✓ Meaning matches':result?.fix?'Almost there':result?.score===0?'Try a small change':'I heard'
+    const media=repeat?goal:partner
+    const showIntro=running&&intro&&media&&!take
+    const autoFix=running&&take&&!matched&&!pending&&tries===0&&(result.score===0||result.fix)
+    const help=()=>{voice?.pause();hint(true)}
     return h('section',{className:'tc-list tc-say'},
-      partner&&h('div',{className:'tc-bubble'},label('They say'),h(AudioButtons,{text:partner.te,variant:'partner'}),
-        button(meaning?'Hide meaning':'Show meaning',()=>show(!meaning),'link'),
+      partner&&!take&&h('div',{className:'tc-bubble'},label('They say'),
+        !running&&h(AudioButtons,{text:partner.te,variant:'partner'}),
+        button(meaning?'Hide meaning':'Show meaning',()=>{voice?.pause();show(!meaning)},'link'),
         meaning&&h('div',null,text(partner.roman,'tc-roman'),text(partner.en))),
-      h('div',{className:'tc-panel'},
-        label(situation?'Your turn':'Say it in Telugu'),h('h2',{className:'tc-title'},prompt),
-        hideCue&&!take&&button(cue?'Hide hint':'English hint',()=>hint(!cue),'link'),
-        choices&&!take&&h('div',{className:'tc-tabs'},choices.labels.map((name,i)=>button(name,()=>pick(i),choice===i?'selected':'quiet',{key:i,'aria-pressed':choice===i}))),
-        !take&&!needsChoice&&h(React.Fragment,null,h(Microphone,{receive}),button('Say it without recording · Compare',()=>receive(''),'link')),
+      h('div',{className:'tc-panel tc-turn'},
+        !take&&h(React.Fragment,null,
+          label(repeat?'Listen and repeat':partner?'Your turn':'Say it in Telugu'),
+          repeat?h(React.Fragment,null,model,!running&&h(AudioButtons,{text:goal.te})):h('h2',{className:'tc-title'},prompt),
+          repeat&&goal.note&&text(romanize(goal.note),'tc-muted'),
+          repeat&&example&&text(example.roman+' · '+example.en,'tc-muted'),
+          cue&&hintData&&h('div',null,
+            hindi&&text(hintData[2],'tc-hint'),
+            button(hindi?'Hide Hindi':'Hindi hint in English letters',()=>{toggle(!hindi);storage.set('hindi',!hindi)},'link')),
+          cue&&(!hide||!partner)&&text('Starts with “'+goal.roman.split(' ')[0]+'…”','tc-muted'),
+          needsChoice&&h('div',{className:'tc-tabs'},choices.labels.map((name,i)=>button(name,()=>pick(i),'quiet',{key:i}))),
+          showIntro?h(Prompt,{voice,phrase:media,variant:repeat?'model':'partner',rate:repeat ? .78 : 1,finish:()=>queue(false)}):
+          needsChoice?running&&h(Bar,{voice,status:'Choose a reply · Mic off'}):
+          running&&intro&&!media?h(Cue,{voice,line:prompt,finish:()=>queue(false)}):
+          running?h(Capture,{voice,receive}):
+          h(React.Fragment,null,voice?.notice&&text(voice.notice,'tc-warn'),
+            voice?.available&&!manual?h(React.Fragment,null,h(Start,{voice}),button('One turn at a time',()=>single(true),'link')):
+            h(React.Fragment,null,h(Microphone,{receive}),voice?.available&&button('Use hands-free',()=>{single(false);voice.start()},'link'))),
+          !needsChoice&&h('div',{className:'tc-links'},
+            !repeat&&!cue&&button(hide?'English hint':'Hint',help,'link'),
+            repeat?button('Skip repeat',()=>next(),'link'):
+            button('Compare without recording',()=>{voice?.pause();receive('')},'link'))),
         take&&h(React.Fragment,null,
           take.heard&&h('div',{role:'status',className:'tc-feedback '+(matched?'ok':'')},
-            label(matched?'✓ Meaning matches':'I heard'),text(result.roman,'tc-roman'),
-            translation?text(translation):text(pending?'Translating on your PC…':'Meaning unclear · ungraded'),
-            !matched&&text(romanize(note?.tip)||(result.known?result.tip:result.parts.join(' · ')),'tc-tip')),
-          !matched&&h('div',{className:'tc-example'},label('One way to say it'),text(goal.roman,'tc-roman'),text(goal.en)),
-          h('div',null,h(AudioButtons,{text:goal.te}),button('Try again',retry,'link')),
-          graded?button('Continue',()=>next(undefined),'primary'):
-          h(React.Fragment,null,text('Could you say it before looking?','tc-muted'),h('div',{className:'tc-tabs'},
-            button('Got it',()=>next(true),'quiet'),button('Review later',()=>next(false),'quiet'))),
-          h('details',null,h('summary',null,'More options'),
-            source&&h('audio',{controls:true,src:source,'aria-label':'My recording'}),
-            h(Bookmark,{phrase:goal}),button('Continue without a score',()=>onDone(false,choice,undefined),'link'),
-            take.heard&&button('That’s not what I said',retry,'link')))))
+            label(status),text(result.roman,'tc-roman'),
+            text(translation||(pending?'Translating on your PC…':'Meaning unclear · ungraded')),
+            !matched&&tip&&text(tip,'tc-tip')),
+          !take.heard&&label('Compare your answer'),
+          !matched&&!edit&&h('div',null,take.heard&&label('One way to say it'),model),
+          edit?h(Edit,{initial:result.roman,apply:value=>receive(value,take.blob,true),cancel:()=>editing(false)}):
+          h(React.Fragment,null,
+            running?(autoFix?h(Prompt,{voice,phrase:goal,variant:'model',rate:.82,finish:retry}):
+              h(Bar,{voice,status:matched?'Next in a moment…':'Checking your reply…'})):
+              h('div',{className:'tc-links'},h(AudioButtons,{text:goal.te}),button('Try again',retry,matched?'link':'quiet')),
+            take.heard&&button('Edit what I said',correct,'link'),
+            !running&&(graded||repeat?button('Continue',()=>next(),'primary'):
+              h(React.Fragment,null,take.edited&&text('You corrected the transcript. Choose how it went.','tc-muted'),
+                h('div',{className:'tc-tabs'},button('Got it',()=>next(true),'selected'),button('Review later',()=>next(false),'quiet')))),
+            !running&&h('details',null,h('summary',null,'More options'),
+              source&&h('audio',{controls:true,src:source,'aria-label':'My recording'}),
+              h(Bookmark,{phrase:goal}),button('Continue without a score',()=>nextUnscored(),'link'))))))
+    function nextUnscored(){
+      if(sent.current)return
+      sent.current=true;stop();onDone(false,choice,undefined)
+    }
   }
   const messages={
     basic:'Basic mode',connecting:'Connecting to your PC…',warming:'Getting your AI ready…',
@@ -219,55 +293,7 @@ export function localTools(api,tools){
       state==='basic'?text('Run Connect Telugu.cmd once on this PC to enable local speech and conversation. This browser will remember your connection.','tc-muted'):
       h(React.Fragment,null,
         (connected||started)&&state!=='basic'&&h(Talk),
-        button('Disconnect this browser',()=>{keep(false);disconnect()},'link')))
+        h('details',null,h('summary',null,'Connection settings'),button('Disconnect this browser',()=>{keep(false);disconnect()},'link'))))
   }
-  function Talk(){
-    const [mode,select]=useState('Friend'),[lines,set]=useState([]),[working,busy]=useState(false)
-    const [error,warn]=useState(''),[draft,hear]=useState(''),[finished,end]=useState(false)
-    const seq=useRef(0)
-    const opener=mode==='Friend'?get('fast-1'):get('greet-2')
-    const last=lines.at(-1)
-    useEffect(()=>()=>{seq.current++;stop()},[])
-    function reset(m){seq.current++;stop();select(m);set([]);warn('');hear('');busy(false);end(false)}
-    async function listen(row){
-      stop()
-      const current=++seq.current
-      if(!row)return audio.speak(opener.te,{variant:'partner'})
-      try{
-        const clip=await request('/v1/audio/speech',{input:row.te})
-        if(current!==seq.current)return
-        player.url=URL.createObjectURL(clip)
-        player.current=new Audio(player.url)
-        await player.current.play()
-      }catch{if(current===seq.current)warn('Voice playback unavailable. Open the meaning below.')}
-    }
-    async function send(){
-      stop()
-      const id=++seq.current
-      const known=storage.get('skills')||{}
-      busy(true);warn('')
-      try{
-        const recent=[{partner:opener.roman},...lines.slice(-4).map(v=>({you:v.heard,partner:v.reply}))]
-        const ans=await request('/v1/telugu',{mode:'chat',heard:draft,audience:mode,recent,
-          known:phrases.filter(p=>known[p.id]).sort((a,b)=>known[b.id].last-known[a.id].last).slice(0,24).map(p=>p.roman)},90000)
-        if(id!==seq.current)return
-        set([...lines,{...ans,heard:draft}]);hear('');busy(false);listen(ans)
-      }catch{if(seq.current===id){warn('No reply received. Check your local AI connection and try again.');busy(false)}}
-    }
-    if(finished)return h('div',{className:'tc-list'},label('Conversation recap · '+lines.length+' replies'),
-      lines.map((row,i)=>h('div',{key:i,className:'tc-example'},text(romanize(row.heard),'tc-roman'),text(romanize(row.meaning)||'Meaning uncertain'),row.tip&&text(romanize(row.tip),'tc-tip'))),
-      button('New conversation',()=>reset(mode),'primary'))
-    return h('div',{className:'tc-list'},
-      h('div',{className:'tc-tabs'},['Friend','Elder'].map(m=>button(m,()=>reset(m),mode===m?'selected':'quiet',{key:m,disabled:working||!!lines.length||!!draft}))),
-      last&&h('div',{className:'tc-you'},label('You'),text(romanize(last.heard)),text(romanize(last.meaning)||'Meaning uncertain')),
-      h('div',{className:'tc-bubble',key:lines.length},label(mode),button(last?'Play reply':'Hear the greeting',()=>listen(last),'quiet',{disabled:working}),
-        h('details',null,h('summary',null,'Show words and meaning'),text(romanize(last?.reply||opener.roman),'tc-roman'),text(romanize(last?.english||opener.en))),
-        h('details',null,h('summary',null,'Help me answer'),text(romanize(last?.hint||get(mode==='Friend'?'register-4':'greet-3').roman)))),
-      error&&text(error,'tc-warn'),
-      draft?h('div',{className:'tc-pattern'},label('I heard'),text(romanize(draft),'tc-roman'),
-        button(working?'Thinking…':'Send reply',send,'primary',{disabled:working}),button('Record again',()=>hear(''),'link',{disabled:working})):
-      h(Microphone,{localOnly:true,receive:value=>hear(value)}),
-      lines.length>0&&button('Finish and review',()=>{stop();end(true)},'link',{disabled:working}))
-  }
-  return {Say,Pair,Status,transcribe,paired:enabled,refresh,launch}
+  return {Say,Pair,Status,Teach,LearnAction,Bar,useVoice,LessonTalk,Recent,transcribe,paired:enabled,refresh,launch}
 }

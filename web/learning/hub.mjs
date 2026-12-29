@@ -80,7 +80,7 @@ export function createHub(api) {
       ['Take it into real life','Finish with a small task for a friend or relative.']
     ]
     return h('section',{className:'tc-list'},
-      h(local.Status,{small:true}),h('div',{className:'tc-hero'},label('Today   /   Unit '+(unitIndex||'practice')+' · '+(scene?'Conversation':'About 15 min')),
+      h(local.Status,{small:true}),h(local.Recent),h('div',{className:'tc-hero'},label('Today   /   Unit '+(unitIndex||'practice')+' · '+(scene?'Conversation':'About 15 min')),
         h('div',{className:'tc-lead'},h('div',null,title(next.title),text(next.goal)),h(Penguin,{mood:'wave',size:79})),
         h('div',null,h('progress',{value:completed,max:course.length,'aria-label':'Course progress'}),text(completed+' of '+course.length+' activities practiced')),
         button(last?'Resume • Step '+(position(last.id).step+1):'Start today’s session',()=>open(next.id),'hero')),

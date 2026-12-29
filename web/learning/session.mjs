@@ -46,6 +46,10 @@ export function sessions(api,tools){
   const skills=()=>storage.get('skills')||{}
   function mark(p,kind,success,context){
     const bank=skills()
+    if(kind==='speak'&&success===true){
+      const extra=storage.get('guidedRetries')||{}
+      if(extra[p.id]){delete extra[p.id];storage.set('guidedRetries',extra)}
+    }
     bank[p.id]=recordSkill(bank[p.id],kind,success,context)
     storage.set('skills',bank)
   }
@@ -77,15 +81,16 @@ export function sessions(api,tools){
   function warmup(m,base){
     if(!m.unit)return base
     const bank=skills(),scheduled=new Set(base.map(v=>v.phrase.id))
+    const retries=storage.get('guidedRetries')||{}
     const candidates=phrases.filter(p=>bank[p.id]&&!scheduled.has(p.id)&&!lessonPhrases(m).includes(p))
-      .sort((a,b)=>priority(bank[b.id])-priority(bank[a.id])||bank[a.id].last-bank[b.id].last)
+      .sort((a,b)=>Number(!!retries[b.id])-Number(!!retries[a.id])||priority(bank[b.id])-priority(bank[a.id])||bank[a.id].last-bank[b.id].last)
     const items=[...base]
     for(const p of candidates){
       if(items.length>=3)break
       const r=bank[p.id]
-      if(r.mastered||(!priority(r)&&localDay(r.last)===localDay(Date.now())))continue
+      if(!retries[p.id]&&(r.mastered||(!priority(r)&&localDay(r.last)===localDay(Date.now()))))continue
       const options=choices(p,candidates,items.length)
-      items.push(r.listenMiss&&canPlay(p.te)&&options.length>1?
+      items.push(!retries[p.id]&&r.listenMiss&&canPlay(p.te)&&options.length>1?
         {kind:'listen',phrase:p,review:true,options}:{kind:'recall',phrase:p,review:true})
     }
     return items
@@ -178,9 +183,9 @@ export function sessions(api,tools){
   }
   function level(v){
     if(!v)return ''
-    if(v.kind==='teach')return '1 · Listen slowly, then try normal speed'
-    if(v.kind==='listen')return v.review&&partnerVoice(v.phrase.te)?'4 · Another voice':'3 · Listen without the words'
-    if(v.kind==='recall'&&v.partner)return v.partner.id.includes('fast-')?'5 · Connected speech':partnerVoice(v.partner.te)?'4 · Conversation partner':'Listen and reply'
+    if(v.kind==='teach')return 'Learn · Listen and repeat'
+    if(v.kind==='listen')return v.review&&partnerVoice(v.phrase.te)?'Practice · Another voice':'Practice · Listen without the words'
+    if(v.kind==='recall'&&!v.conversation)return 'Practice · Recall'
     return ''
   }
   return {steps,level,warmup,skills,mark,Preview,PatternStep,Builder,Mission,Bank}

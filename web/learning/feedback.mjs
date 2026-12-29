@@ -35,6 +35,9 @@ const extras=[
  ['నువ్వు ఎలా ఉన్నావు','nuvvu elaa unnaavu','How are you?'],
  ['ఎలా ఉన్నారు','elaa unnaaru','How are you?'],
  ['ఎలా ఉన్నావు','elaa unnaavu','How are you?'],
+ ['బాగున్నాను మీరు','baagunnaanu, meeru?','I’m doing well. And you? (respectful)'],
+ ['బాగున్నాను నువ్వు','baagunnaanu, nuvvu?','I’m doing well. And you? (familiar)'],
+ ['మీ పేరేంటి','mee perenti?','What’s your name?'],
  ['నేను బాగున్నాను','nenu baagunnaanu','I’m doing well.'],
  ['టీ కావాలి','tea kaavaali','I’d like tea.'],
  ['కాఫీ కావాలి','coffee kaavaali','I’d like coffee.'],
@@ -49,6 +52,9 @@ const equivalents=[
  ['naaku tea kaavaali','tea kaavaali'],
  ['inkosaari cheppandi','malli cheppandi','malli cheppagalaraa'],
  ['inkosaari cheppu','malli cheppu'],
+ ['mee peru enti','mee perenti','mee peru emiti'],
+ ['nenu baagunnaanu meeru','baagunnaanu meeru','nenu bagunnanu meeru','bagunnanu meeru'],
+ ['nenu baagunnaanu nuvvu','baagunnaanu nuvvu','nenu bagunnanu nuvvu','bagunnanu nuvvu'],
  ['nenu baagunnaanu','baagunnaanu','nenu bagunna']
 ].map(a=>a.map(key))
 const items={tee:'tea',tea:'tea',kaaphee:'coffee',kaafee:'coffee',kaaphi:'coffee',coffee:'coffee',neellu:'water',neella:'water',neeru:'water',neelluu:'water',annam:'rice',biryaanee:'biryani',biryaani:'biryani',biryani:'biryani',dosa:'a dosa',doshe:'a dosa',sahaayam:'help',saayam:'help',time:'time',taim:'time',paalu:'milk',chaay:'chai',chaayi:'chai'}
@@ -83,7 +89,14 @@ export function makeGuide(phrases){
     const roman=romanize(found?.roman||raw),en=romanize(found?.en)
     const parts=roman.toLowerCase().split(/[^a-z]+/).filter(w=>Object.hasOwn(dictionary,w)).map(w=>w+' = '+dictionary[w]).slice(0,6)
     const unknown={roman,en,parts,known:!!en,score:undefined,tip:'Compare your meaning with the example. Different wording can work too.'}
-    if(!found||!goal)return unknown
+    if(!goal)return unknown
+    const rawKey=key(romanize(raw))
+    if(goal.id==='family-greet-3'&&/^(?:nenu)?baa?gunnaa?numeeru(?:e|ae)nti$/.test(rawKey))
+      return {...unknown,known:true,fix:true,en:'I’m doing well. What about you? (likely meaning)',tip:'“Meeru?” already asks “And you?” here. Leave out “enti” for a natural reply.'}
+    const canonical=key(goal.roman)
+    if(!found&&equivalents.some(group=>group.includes(rawKey)&&group.includes(canonical)))
+      return {...unknown,known:true,en:goal.en,score:100,tip:'That works too.'}
+    if(!found)return unknown
     const a=key(roman),b=key(goal.roman)
     const words=roman.toLowerCase().match(/[a-z]+/g)||[]
     const want=goal.roman.toLowerCase().match(/[a-z]+/g)||[]

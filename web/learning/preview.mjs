@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 const token=process.env.VERCEL_TOKEN
 if (!token) throw Error('Set VERCEL_TOKEN for the owner of the existing project.')
-const modules=['build.mjs','test.mjs','learning.css','practice.mjs','feedback.mjs','coaching.mjs','swaps.mjs','hub.mjs','exchanges.mjs','session.mjs','local.mjs','path.mjs']
+const modules=['build.mjs','test.mjs','learning.css','practice.mjs','feedback.mjs','coaching.mjs','swaps.mjs','hub.mjs','exchanges.mjs','session.mjs','voice.mjs','conversation.mjs','local.mjs','path.mjs']
 const files=[
   {file:'web/course.tgz',sha:'434303f09b6273bb07a33fc81366b7bef3c54b86'},
   {file:'web/package.json',data:JSON.stringify({name:'telugu-course',private:true,scripts:{build:'node build.mjs'}})},

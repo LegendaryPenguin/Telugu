@@ -89,3 +89,40 @@ main,section,.tc-list>*{min-width:0}
 .tc-device[data-state=ready] strong::before,.tc-device[data-state=legacy] strong::before{background:#0a9981}
 .tc-device:is([data-state=offline],[data-state=failed],[data-state=expired]) strong::before{background:#d9891c}
 .tc-device .tc-muted{flex-basis:100%;margin:0}
+
+/* One active turn: prompt, listening, or feedback. */
+.tc-scene,.tc-goal{font-weight:750;font-size:.98rem;color:#405571;line-height:1.45}
+.tc-scene{margin-bottom:10px}
+.tc-turn,.tc-chat,.tc-after{width:100%;text-align:left}
+.tc-turn.tc-panel,.tc-after{padding:clamp(14px,4vw,23px);gap:14px}
+.tc-turn .tc-title{font-size:clamp(1.35rem,5vw,1.65rem);line-height:1.24}
+.tc-turn .tc-feedback,.tc-turn .tc-model{padding:14px;border-radius:16px}
+.tc-turn .tc-model{background:#f3f7fc;margin-top:6px}
+.tc-turn .tc-roman,.tc-chat .tc-roman{font-size:1.29rem;line-height:1.35;margin:3px 0}
+.tc-turn .tc-tip{font-size:.96rem;font-weight:700}
+.tc-chat{gap:13px;margin:2px 0 0}
+.tc-chat .tc-bubble,.tc-chat .tc-you{padding:12px 15px;width:95%;min-width:0}
+.tc-chat .tc-you{justify-self:end}
+.tc-chat .tc-search{margin-top:6px;font-size:1rem;letter-spacing:normal;text-transform:none;color:#213958;background:white;font-weight:700}
+.tc-links,.tc-live{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.tc-links:has(>:only-child){justify-content:center}
+.tc-chat .tc-btn,.tc-turn .tc-btn,.tc-chat .tc-example{margin-top:0!important}
+.tc-chat .tc-btn.link,.tc-turn .tc-btn.link,.tc-say .tc-bubble .tc-btn.link{font-size:.91rem;min-height:38px;padding:5px 0}
+.tc-chat .tc-bubble .tc-btn.link,.tc-chat .tc-you .tc-btn.link{font-size:.87rem}
+.tc-live{padding:10px 12px;border-radius:16px;background:#f1f5fc;color:#284977;gap:8px;font-weight:800;text-align:left;margin:6px 0}
+.tc-live span{display:flex;align-items:center;gap:10px;flex:1;line-height:1.28}
+.tc-live i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5571a2;flex-shrink:0}
+.tc-live.listening{background:#e3f8f0;color:#075d4e}
+.tc-live.listening i{background:#008268;box-shadow:0 0 0 5px #0a9d7221;animation:tcPulse 1.4s infinite ease-in-out}
+@keyframes tcPulse{50%{box-shadow:0 0 0 8px #0a9d720b}}
+.tc-live .tc-btn.quiet{background:white;color:#244461;padding:8px 15px;box-shadow:0 1px 3px #182f5418;margin:0}
+.tc-enable,.tc-learn,.tc-edit{display:grid;text-align:center;gap:8px}
+.tc-learn{margin-top:12px}
+.tc-edit{font-size:.94rem;font-weight:750;text-align:left;color:#183b64}
+.tc-edit input{margin-top:6px;font-size:16px}
+.tc-enable .tc-btn.primary,.tc-chat .tc-btn.primary{min-height:52px}
+.tc-after{max-width:34rem}
+.tc-chat .tc-hint{font-size:.96rem}
+.tc-bubble .tc-label{margin:0}
+.tc-say .tc-bubble>span{margin-right:16px}
+@media(max-width:420px){.tc-panel.tc-turn,.tc-after,.tc-chat .tc-you,.tc-chat .tc-bubble{padding:12px}.tc-chat .tc-you,.tc-chat .tc-bubble{width:100%}.tc-live span{font-size:.92rem}.tc-turn .tc-roman{font-size:1.2rem}}

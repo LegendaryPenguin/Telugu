@@ -20,7 +20,7 @@ if(fs.existsSync(archive)){
 const js='index-B9-32vDo.js',css='index-8oywATah.css'
 let source=read(out+'/assets/'+js)
 if(digest(source)!=='95a27c3a16db8f82083de2850109c0579cfdd127d4b5696eb5fbacd005fbdb81')throw Error('Unexpected course version. Check the adapter before updating.')
-const modules=['feedback','swaps','coaching','exchanges','path','session','practice','local','hub'].map(name=>read(path.join(dir,name+'.mjs')).replace(/^export /gm,'')).join('\n')
+const modules=['feedback','swaps','coaching','exchanges','path','session','practice','voice','conversation','local','hub'].map(name=>read(path.join(dir,name+'.mjs')).replace(/^export /gm,'')).join('\n')
 function edit(start,end,replacement){
   const i=source.indexOf(start),j=end?source.indexOf(end,i+start.length):i+start.length
   if(i<0||j<0||source.lastIndexOf(start)!==i)throw Error('Missing or ambiguous integration point: '+start)
@@ -37,7 +37,7 @@ arrange(ch,lookup)
 for(const deck of [...rs,...ih])deck.phrases=deck.phrases.filter(p=>!['family-greet-4','family-repair-1','family-repair-2','family-repair-3','family-repair-4','family-eating-11','u2','u3','u4'].includes(p.id))
 Object.assign(dh.find(m=>m.id==='understanding'),{title:'Short answers',goal:'Give an answer or ask what a word means.'})
 Yr.splice(0,Yr.length,...ch,...dh)
-return createHub({React:S,useRecorder:hs,canRecord:oi,recognizer:et,warmup:Ky,choices:Pn,turnSteps:ma,canPlay:Wn,partnerVoice:te=>!!ai.partner?.[ri(te)],phrases:wy(),course:ch,lessonPhrases:hh,AudioButtons:Ve,
+return createHub({React:S,clip:_h,useRecorder:hs,canRecord:oi,recognizer:et,warmup:Ky,choices:Pn,turnSteps:ma,canPlay:Wn,partnerVoice:te=>!!ai.partner?.[ri(te)],phrases:wy(),course:ch,lessonPhrases:hh,AudioButtons:Ve,
   audio:Re,saveReview:wh,recordScore:Fr,useStore:gt,due:Ch,reviewId:ut.id,
   Penguin:ls,Household:gg,Recorder:Uy,ListenPacks:yg})
 })();
@@ -59,7 +59,7 @@ replace('children:"Start the course"','children:"Finish sound practice"')
 // Keep player state across exits. The old progress store remains authoritative.
 replace('function Xy({moduleId:e,onExit:t}){var D,Z;','function Xy({moduleId:e,onExit:t}){var D,Z;const [resume]=S.useState(()=>Coach.position(e)),[seen]=S.useState(()=>resume.seen||Object.keys(Coach.skills()));')
 replace('[i,o]=S.useState(!1),[l,u]=S.useState(),[c,f]=S.useState(),d=S.useMemo(()=>n?Ky(n,Date.now()):[],[n])','[i,o]=S.useState(!!resume.branch),[l,u]=S.useState(()=>Im.find(item=>item.label===resume.food)),[c,f]=S.useState(),d=S.useMemo(()=>resume.warm??(n?Coach.warmup(n,Ky(n,Date.now())):[]),[n])')
-replace('[g,x]=S.useState(0),[b,M]=S.useState(0),[m,p]=S.useState([]),y=S.useRef(!1),w=g>=h.length,v=h[g];','[g,x]=S.useState(resume.step||0),[b,M]=S.useState(resume.correct||0),[m,p]=S.useState(resume.missed||[]),y=S.useRef(!1),w=g>=h.length,v=h[g];Coach.usePosition(e,w,g,i,l,d,b,m,seen);')
+replace('[g,x]=S.useState(0),[b,M]=S.useState(0),[m,p]=S.useState([]),y=S.useRef(!1),w=g>=h.length,v=h[g];','[g,x]=S.useState(resume.step||0),[b,M]=S.useState(resume.correct||0),[m,p]=S.useState(resume.missed||[]),y=S.useRef(!1),w=g>=h.length,v=h[g];Coach.usePosition(e,w,g,i,l,d,b,m,seen);const hands=Coach.useVoice(w);')
 replace('children:i[0].roman}),i[0].te','children:i[0].roman+" — "+i[0].en}),i[0].te')
 replace('function a(i){i.key==="Enter"&&(i.preventDefault(),n())}','function a(i){i.key==="Enter"&&i.target===document.body&&(i.preventDefault(),n())}')
 replace('s.jsx("p",{className:"mt-3 text-center text-xs font-semibold text-duo-hare",children:"Say it out loud a couple of times, then continue."})','s.jsx(Coach.TeachExtra,{phrase:e}),s.jsx("p",{className:"mt-3 text-center text-sm font-semibold text-duo-wolf",children:"Look away and say it once. Then check the example."})')
@@ -92,18 +92,26 @@ replace('function qy(e,t){var','function qy(e,t,seen){if(e.unit)return Coach.ste
 replace('...qy(n,i)]','...qy(n,i,seen)]')
 replace('e.kind==="roleplay"?[]:Ch(t,r)','Ch(t,r)')
 replace('A.kind!=="meal-vocabulary"','!["meal-vocabulary","pattern","preview"].includes(A.kind)')
+replace('v&&(v.kind==="teach"||v.kind==="listen")','v&&((v.kind==="teach"&&!hands.mode)||v.kind==="listen")')
+replace('s.jsx(Wy,{reply:xe??v.phrase','s.jsx(Wy,{voice:hands,reply:xe??v.phrase')
+replace('function ag({phrase:e,onDone:t}){return s.jsx(Wy,{reply:e,','function ag({phrase:e,onDone:t,voice}){return s.jsx(Wy,{voice,reply:e,')
+replace('s.jsx(ag,{phrase:v.phrase','s.jsx(ag,{voice:hands,phrase:v.phrase')
+replace('function ng({phrase:e,example:t,onNext:n,spokenOnly:r})','function ng({phrase:e,example:t,onNext:n,spokenOnly:r,voice})')
+replace('s.jsx(Coach.TeachExtra,{phrase:e})','s.jsx(Coach.LearnAction,{voice,phrase:e})')
 replace('Re.speak(v.phrase.te,{rate:r})','Re.speak(v.phrase.te,{rate:v.kind==="teach"?Math.min(.76,r):r,variant:v.review?"partner":"model"})')
 replace('function N(){x(A=>A+1)}function $(A,z,j=!1){','function N(){if(v?.kind==="teach")Coach.mark(v.phrase,"show");if(v?.kind==="preview")for(const p of v.lines)Coach.mark(p,"show");x(A=>A+1)}function $(A,z,j=!1){Coach.mark(A,j?"listen":"speak",z,v.review?"review":v.conversation?e+"-scene":e);')
 replace('(v==null?void 0:v.kind)==="teach"&&s.jsx(ng,','Coach.level(v)&&s.jsx("p",{className:"tc-label mb-3",children:Coach.level(v)}),v?.kind==="preview"&&s.jsx(Coach.Preview,{lines:v.lines,next:N},g),v?.kind==="pattern"&&s.jsx(Coach.PatternStep,{m:n,next:N},g),(v==null?void 0:v.kind)==="teach"&&s.jsx(ng,')
+replace('s.jsx(ng,{phrase:v.phrase,example:v.example,onNext:N,spokenOnly:!!n.unit},g)','s.jsx(Coach.Teach,{Card:ng,voice:hands,phrase:v.phrase,example:v.example,onNext:N,spokenOnly:!!n.unit},g)')
 replace('function rg({phrase:e,options:t,onDone:n})','function rg({phrase:e,options:t,onDone:n,review})')
 replace('s.jsx(rg,{phrase:v.phrase,options:v.options','s.jsx(rg,{phrase:v.phrase,review:v.review,options:v.options')
 replace('bg-white py-6",children:s.jsx(Ve,{text:e.te})','bg-white py-6",children:s.jsx(Ve,{text:e.te,variant:review?"partner":"model"})')
 
-replace('e.unit&&!o&&s.jsxs("fieldset"','e.unit&&s.jsx(Coach.Mission,{m:e}),e.unit&&!o&&s.jsxs("fieldset"')
+replace('e.unit&&!o&&s.jsxs("fieldset"','e.unit&&s.jsx(Coach.LessonTalk,{lesson:e}),e.unit&&s.jsx(Coach.Mission,{m:e}),e.unit&&!o&&s.jsxs("fieldset"')
 replace('i?"Nicely done!":"Correct answer:",detail:i?e.note:', 'i?"Nicely done!":"Correct answer:",detail:i?e.roman+" — "+e.en+(e.note?" · "+e.note:""):')
 replace('targetScript:e.te,onScored:a=>Fr({phraseId:e.id,score:a.overall,at:Date.now()})','targetScript:e.te')
 
-// New asset URLs and HTML revision allow existing Workbox installations to update.
+edit('s.jsxs("div",{className:"mb-4 rounded-2xl bg-duo-polar p-4 text-duo-eel",children:[s.jsxs("p",{className:"text-sm font-black",children:["Mini conversation · Turn "',',(v==null?void 0:v.kind)==="primer"&&s.jsx(tg,','s.jsx("p",{className:"tc-scene",children:"Conversation · "+v.conversation.turn+" of "+v.conversation.total})')
+replace('Coach.level(v)&&s.jsx','hands.mode&&!["teach","recall","speak"].includes(v?.kind)&&s.jsx(Coach.Bar,{voice:hands}),Coach.level(v)&&s.jsx')
 let html=read(out+'/index.html'),sw=read(out+'/sw.js')
 for(const [old,data,ext] of [[js,source,'js'],[css,read(out+'/assets/'+css)+'\n'+read(path.join(dir,'learning.css')),'css']]){
   const name='speaking-'+digest(data).slice(0,12)+'.'+ext
