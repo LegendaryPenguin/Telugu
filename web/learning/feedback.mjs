@@ -56,7 +56,9 @@ const dictionary={...items,naaku:'to me',neeku:'to you',meeku:'to you (respectfu
 function readPattern(input){
  const tokens=input.toLowerCase().replace(/[.,?!]/g,'').trim().split(/\s+/)
  const [who,item,verb]=tokens
- if(tokens.length===3&&who==='naaku'&&items[item]){
+ if(who==='naaku'&&Object.hasOwn(items,item)&&tokens.length===4&&verb==='ishtam'&&tokens[3]==='ledu')
+   return {roman:input,en:'I don’t like '+items[item]+'.'}
+ if(tokens.length===3&&who==='naaku'&&Object.hasOwn(items,item)){
    const verbEn={kaavaali:'I’d like',kaavali:'I’d like',vaddu:'I don’t want',ishtam:'I like'}[verb]
    if(typeof verbEn==='string') return {roman:input,en:verbEn+' '+items[item]+'.'}
  }
@@ -64,7 +66,7 @@ function readPattern(input){
 }
 export function makeGuide(phrases){
   const dict=new Map()
-  for(const p of [...phrases,...extras]){
+  for(const p of [...phrases,...extras,...drinkWords.flatMap((_,i)=>endings.map((_,v)=>compose(i,v)))]){
     for(const s of [p.te,p.roman,p.te&&romanize(p.te)]){
       if(s&&!dict.has(key(s)))dict.set(key(s),p)
     }
@@ -83,8 +85,6 @@ export function makeGuide(phrases){
     const unknown={roman,en,parts,known:!!en,score:undefined,tip:'Compare your meaning with the example. Different wording can work too.'}
     if(!found||!goal)return unknown
     const a=key(roman),b=key(goal.roman)
-    if(a===b||key(en)===key(goal.en)||equivalents.some(group=>group.includes(a)&&group.includes(b)))
-      return {...unknown,score:100,tip:a===b?'That matches the example.':'That works too. Here’s another way to say it.'}
     const words=roman.toLowerCase().match(/[a-z]+/g)||[]
     const want=goal.roman.toLowerCase().match(/[a-z]+/g)||[]
     const changes=words.filter((w,i)=>want[i]!==w)
@@ -97,9 +97,19 @@ export function makeGuide(phrases){
       if((peer===a&&elder===b)||(peer===b&&elder===a))
         return {...unknown,tip:'Same idea, different audience. Use “'+(a===peer?roman:goal.roman)+'” with a close friend and “'+(b===elder?goal.roman:roman)+'” for an elder.'}
     }
+    if(a===b||key(en)===key(goal.en)||equivalents.some(group=>group.includes(a)&&group.includes(b)))
+      return {...unknown,score:100,tip:a===b?'That matches the example.':'That works too. Here’s another way to say it.'}
+    if(goal.id==='family-introduce-1'&&/^naa peru /i.test(roman))
+      return {...unknown,tip:'Your name belongs after naa peru. Check that the app heard it correctly.'}
+    const meanings={kaavaali:'want',vaddu:'don’t want',ishtam:'like','ishtam ledu':'don’t like',nuvvu:'you with a friend',meeru:'you with an elder',pani:'work',vanta:'cooking',ninna:'yesterday',repu:'tomorrow',eeroju:'today',ippude:'right now',tarvaata:'later',...items}
+    const diff=(from,to)=>Object.hasOwn(meanings,from)&&Object.hasOwn(meanings,to)?
+      '“'+from+'” means “'+meanings[from]+'”. Use “'+to+'” for “'+meanings[to]+'”.':
+      'To match this prompt, change “'+from+'” to “'+to+'”. Keep the rest.'
+    if(words[0]==='naaku'&&want[0]==='naaku'&&words[1]===want[1]&&Object.hasOwn(items,words[1])&&words.length>=3&&want.length>=3)
+      return {...unknown,score:0,tip:diff(words.slice(2).join(' '),want.slice(2).join(' '))}
     if(unknown.en&&key(unknown.en)!==key(goal.en)&&words.length===want.length&&words.length>1&&changes.length===1){
       const index=words.findIndex((w,i)=>w!==want[i])
-      return {...unknown,score:goal.id?.includes('introduce-1')?undefined:0,tip:'To match this prompt, change “'+words[index]+'” to “'+want[index]+'”. Keep the rest.'}
+      return {...unknown,score:goal.id?.includes('introduce-1')?undefined:0,tip:diff(words[index],want[index])}
     }
     return unknown
   }

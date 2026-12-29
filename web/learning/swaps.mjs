@@ -1,8 +1,9 @@
 // One small contrast at a time. The labels are prompts, not spelling tasks.
 export const swaps={
-  greet:['How are you?',['An older relative','greet-2','unnaaru','respectful ending'],['A close friend','register-2','unnaavu','casual ending']],
+  greet:['Hand it back',['Ask your friend','fast-1','unnaavu','you are'],['Answer and ask back','register-4','nuvvu','and you?']],
+  quick:['A small change',['Yes','chat-yes','avunu','yes'],['Really?','react-1','avunaa','surprise']],
+  'ask-doing':['What are you doing?',['Friend','fast-3','chestunnav','casual'],['Elder','doing-1','chestunnaaru','respectful']],
   introduce:['___ peru',['My name','introduce-1','naa','my'],['Your name','introduce-2','mee','your, respectful']],
-  repair:['I understand / I didn’t understand',['I missed it','repair-3','artham kaaledu','didn’t understand'],['Now I get it','repair-4','arthamaindi','understood']],
   phone:['Now or later?',['Can we speak now?','phone-2','ippudu','now'],['I’ll call again','phone-3','malli','again']],
   register:['How are you?',['Respectful','register-1','meeru','you, respectful'],['Casual','register-2','nuvvu','you, familiar']],
   parents:['Idigo maa ___',['Mom','parents-1','amma','mother'],['Dad','parents-2','naanna','father']],

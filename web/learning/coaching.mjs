@@ -1,9 +1,10 @@
 // Each trio links existing human-facing phrases and their original audio.
 // Focus on one contrast, then ask for a reply before showing the model.
 export const guides={
-greet:['How are you?','Ask an elder how they are. With a close friend, the ending changes. Listen for “aaru” versus “aavu”.','Aap kaise hain? / Tum kaise ho?','greet-2 register-2 greet-3'],
+greet:['And you?','Nenu means I. Baagunnaanu means I’m well. Add nuvvu? to return the question to a close friend.','Main theek hoon. Tum?','greet-1 fast-1 register-4'],
+quick:['Little replies','Avunu means yes. Kaadu corrects a statement. Sare means okay. The question avunaa? shows surprise.','Haan / nahi / theek hai / sach mein?','chat-yes g10 chat-okay react-1'],
+'ask-doing':['Em means what','Ask a friend with chestunnav, or use chestunnaaru respectfully. Chaduvutunnaanu is a whole answer.','Kya kar rahe ho? / Main padh raha hoon.','fast-3 doing-1 doing-4'],
 introduce:['Naa means my. Mee means your.','Replace Kiran with your own name. To hand the conversation back, ask “mee peru enti?”','Mera naam… / Aapka naam kya hai?','introduce-1 introduce-2 introduce-3'],
-repair:['When you miss a word','Use malli for “again” and nemmadigaa for “slowly”. Say what you need before the speaker moves on.','Phir se / dheere se','repair-2 repair-1 repair-4'],
 phone:['Check the connection','First check if they can hear you. Then choose whether to talk now or call again later. Malli means again.','Abhi / phir se','phone-1 phone-2 phone-3'],
 register:['Friend or elder?','Use nuvvu with a close friend. Meeru is respectful and can also address a group. Listen to the verb ending too.','Tum / aap','register-2 register-1 register-4'],
 parents:['Idigo maa ___','When introducing someone, keep idigo maa and swap the family word. For a question about their mother, switch maa to mee.','Yeh meri maa hain. / Aapki maa','parents-1 parents-2 parents-3'],

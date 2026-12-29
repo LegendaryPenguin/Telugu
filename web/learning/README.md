@@ -27,4 +27,10 @@ The preview recipe needs no npm packages. Run node learning/preview.mjs with VER
 
 ## Acceptance checks
 
-Open Today, try a variation and save the answer. Verify the saved phrase in Review. Start a friend scene, reveal the meaning, try without recording, and leave after one turn. Resume at the next turn. Confirm the active course shows 72 activities. Exercise one natural alternate, one different item, one unrecognized utterance and a disputed transcript. Check the same browser and origin after a service worker update without clearing storage. Native speakers should review new teaching copy and the original examples.
+Open Today, start a session, try a variation and save the answer. Verify the saved phrase in Review. Start a friend scene, reveal the meaning, try without recording, and leave after one turn. Resume at the next turn. Confirm the active course shows 73 activities. Exercise one natural alternate, one different item, one unrecognized utterance and a disputed transcript. Check the same browser and origin after a service worker update without clearing storage. Native speakers should review new teaching copy and the original examples.
+
+## Beginner sessions
+
+path.mjs sets the sequence and replaces selected scenarios in the original course. session.mjs prepares a stable list of new phrases before both branches, adds a pattern step to each lesson, selects up to three warm-ups, and records separate listening and speaking checks. A phrase needs listening success and independent speaking in two contexts on different local dates for mastery. A subsequent miss reopens it. Speech checks can be self-reported. The builder uses a constrained noun and verb grid, playback where available, and optional self-recording. This is not unrestricted translation.
+
+The older progress store, including past completion, remains intact. New step offsets use session3 under the same storage prefix so a changed sequence never resumes at an unrelated turn. The vocabulary bank collects new practice only. Retired IDs are excluded from active decks and queues without erasing old data. The app can still recognize an unsolicited utterance. The Today tab offers one guided activity at a time, while Course and Speak allow independent exploration.

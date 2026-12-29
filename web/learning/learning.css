@@ -55,3 +55,14 @@ main,section,.tc-list>*{min-width:0}
 .tc-swap .tc-tabs .tc-btn{flex:1 1 96px}
 .tc-pattern summary{font-size:1rem;margin-top:4px}
 .tc-list>.tc-panel>summary{display:list-item}
+.tc-step{display:flex;align-items:flex-start;gap:14px;line-height:1.35}
+.tc-step>span{background:#e6efff;color:#1948ac;flex:0 0 32px;height:32px;border-radius:50%;font-weight:900;display:grid;place-items:center}
+.tc-step strong{font-size:1.07rem;font-weight:900}
+.tc-step p{font-size:.96rem;margin-top:3px}
+.tc-parts{display:flex;flex-wrap:wrap;gap:7px}
+.tc-parts div{display:grid;gap:4px;flex:1 1 68px;border-radius:11px;background:white;padding:9px 6px;color:#135b50;text-align:center}
+.tc-parts small{font-size:.85rem;color:#465a72;font-weight:700}
+.tc-filters{margin:12px 0}
+.tc-filters .tc-btn{flex:1 0 125px;font-size:.88rem}
+.tc-example .tc-btn{width:100%}
+.tc-hero progress + .tc-copy{font-size:.91rem;margin-top:3px}

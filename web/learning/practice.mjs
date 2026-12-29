@@ -45,6 +45,7 @@ export function practiceTools(api) {
       text(result.en||'I can’t translate this reliably. Compare with the example or try again.'),
       !result.en&&result.parts.length>0&&text('Words I recognize • '+result.parts.join(' · '),'tc-tip'),
       goal&&result.known&&text(result.tip,'tc-tip'),
+      goal&&result.score===0&&text('Try saying “'+goal.roman+'” — '+goal.en,'tc-tip'),
       onDispute&&button('That’s not what I said',onDispute,'link'))
   }
   function confirmAttempt(goal,take,hinted,next){
@@ -78,7 +79,7 @@ export function practiceTools(api) {
   function Example({p}){
     return h('div',{className:'tc-example'},text(p.roman,'tc-roman'),text(p.en),h(AudioButtons,{text:p.te}),h(Bookmark,{key:p.id,phrase:p}))
   }
-  function ChangeOne({spec}){
+  function ChangeOne({spec,track}){
     const [index,choose]=useState(0),[hidden,hide]=useState(true)
     const [frame,...opts]=spec
     const [,id,focus,meaning]=opts[index],p=get(id)
@@ -89,7 +90,11 @@ export function practiceTools(api) {
       hidden?h('div',null,text('Try the highlighted situation aloud. If it’s new, listen to the example first.'),button('Reveal the reply',()=>hide(false),'option')):
       h('div',null,h('p',{className:'tc-roman'},i<0?p.roman:h(React.Fragment,null,p.roman.slice(0,i),h('mark',null,p.roman.slice(i,i+focus.length)),p.roman.slice(i+focus.length))),
         text(p.en),text(focus+' = '+meaning,'tc-tip'),h(AudioButtons,{text:p.te}),
-        button('Try another',()=>{choose((index+1)%opts.length);hide(true)},'link')))
+        track?h('div',{className:'tc-tabs'},[true,false].map(ok=>button(ok?'I said it':'Try again',()=>{
+          storage.set('variations',{...(storage.get('variations')||{}),[track]:{ok,time:Date.now()}})
+          if(ok)choose((index+1)%opts.length)
+          hide(true)
+        },'option',{key:String(ok)}))):button('Try another',()=>{choose((index+1)%opts.length);hide(true)},'link')))
   }
   function Pattern({lesson,initial=false}){
     const key=lesson?.replace(/^family-/,'');const data=guides[key]
@@ -113,14 +118,13 @@ export function practiceTools(api) {
           button('Show me how to say it',()=>reveal(true),'primary'))))
   }
   function TeachExtra({phrase:p}){
-    const lesson=Object.keys(guides).find(key=>p.id==='family-'+key+'-'+(key==='greet'||key==='drinks'?2:1))
-    return h(React.Fragment,null,h(Bookmark,{phrase:p}),lesson&&h(Pattern,{lesson}))
+    return h('div',null,h(Bookmark,{phrase:p}),text('2 · Tap Listen for normal speed.'))
   }
   function Sounds(){
     return h('section',{className:'tc-list'},label('Sound practice'),h('h2',null,'Listen, then copy the rhythm'),
       text('Use English letters as a guide. Play each example slowly, repeat it, then listen at normal speed.'),
       [['Long vowels','Hold aa in kaavaali and ee in neellu a little longer.','drinks-2','drinks-1'],
-       ['Double consonants','Pause briefly on the doubled n in tinnaanu and the doubled p in cheppu.','eating-2','eating-11'],
+       ['Double consonants','Pause briefly on the doubled n in tinnaanu and the doubled k in ikkade.','eating-2','local-3'],
        ['Connected speech','Listen twice. The second speaker runs the same words together.','fast-1','fast-2'],
        ['Polite and casual','Notice how the ending changes when speaking respectfully to an elder and casually to a friend.','eating-1','eating-5']]
       .map(([title,body,a,b])=>h('details',{key:a,className:'tc-panel'},h('summary',null,title),text(body),h(Example,{p:get(a)}),h(Example,{p:get(b)}))))
@@ -129,7 +133,7 @@ export function practiceTools(api) {
     calls:'Hello, I’m well. / Yes, I can hear you.',people:'Where are they now?',
     table:'Please give me a little. / No, thank you.', 'check-in':'I’m working now.',
     meet:'Okay, let’s meet on that day at that time.',updates:'Let’s talk then. / I did that yesterday.',
-    shop:'Please give me one plate. Is it that many rupees?',directions:'Please say it again.',
+    shop:'Please give me one plate. Is it that many rupees?',directions:'Okay, thanks!',
     gathering:'Shall I help?',news:'Really? What happened next?',local:'I’m right here. / I’ll be there in that many minutes.',
     'voice-notes':'I’m a little busy now. Let’s talk on that day at that time.'
   }
@@ -137,12 +141,12 @@ export function practiceTools(api) {
     return h('div',{className:'tc-pattern'},label('What they said'),text(romanize(line.te),'tc-roman'),text(line.meaning),
       label('One way to reply'),text(pack.model,'tc-roman'),text(meanings[pack.id]))
   }
-  const checkpoint=id=>storage.get('position:'+id)
-  function usePosition(id,done,step,branch,food,warm,correct,missed){
+  const checkpoint=id=>storage.get('session3:'+id)
+  function usePosition(id,done,step,branch,food,warm,correct,missed,seen){
     useEffect(()=>{
       if(id==='family-review')return
-      const current=done?null:{step,branch,food:food?.label,warm,correct,missed}
-      storage.set('position:'+id,current)
+      const current=done?null:{step,branch,food:food?.label,warm,correct,missed,seen}
+      storage.set('session3:'+id,current)
       if(!done||storage.get('last')===id)storage.set('last',done?null:id)
     },[id,done,step,branch,food,warm,correct,missed])
     useEffect(()=>{window.scrollTo(0,0)},[step])
@@ -151,6 +155,6 @@ export function practiceTools(api) {
     const value=checkpoint(id)
     return value&&Array.isArray(value.warm)&&Number.isInteger(value.step)?value:{}
   }
-  return {guide,SelfCheck,Feedback,Bookmark,Pattern,TeachExtra,Example,Sounds,Transcript,confirmAttempt,position,usePosition,
+  return {guide,ChangeOne,SelfCheck,Feedback,Bookmark,Pattern,TeachExtra,Example,Sounds,Transcript,confirmAttempt,position,usePosition,
     friends,get,storage,button,label,text}
 }

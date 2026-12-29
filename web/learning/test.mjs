@@ -16,12 +16,12 @@ const runtime=vm.runInNewContext(script.split('Sg({immediate:!0});')[0]+'\n;({Co
 const {Coach,ch,dh,wy,zu,fh,qy,Or,ri}=runtime
 const {get,guide}=Coach
 assert.equal(Or().course['family-greet'].bestPct,95)
-assert.equal(ch.length,72)
-assert.equal(new Set(ch.map(m=>m.id)).size,72)
-assert.equal(zu.length,12)
-assert.ok(zu.every(u=>u.lessons.length===6))
-assert.equal(Object.keys(swaps).length,48)
-assert.equal(Object.keys(guides).length,48)
+assert.equal(ch.length,73)
+assert.equal(new Set(ch.map(m=>m.id)).size,73)
+assert.equal(zu.length,14)
+assert.ok(zu.every(u=>u.lessons.length>=3))
+assert.equal(Object.keys(swaps).length,49)
+assert.equal(Object.keys(guides).length,49)
 const recordings=JSON.parse(read('audio/elevenlabs-playback.json')).model
 const others=new Set(JSON.parse(read('audio/manifest.json')))
 const check=p=>{
@@ -59,3 +59,58 @@ assert.ok(unknown.parts.length>0&&!unknown.en&&unknown.score===undefined)
 assert.ok(!/[\u0900-\u097f\u0c00-\u0c7f]/.test(romanize('తెలుగు हिन्दी నమస్తే')))
 assert.equal(guide.assess('',get('greet-1')).score,undefined)
 console.log('Passed: original progress, all lessons, variants, audio references, meaning, register, unknown speech and worker manifest.')
+
+import {compose,recordSkill} from './session.mjs'
+const excluded=['family-greet-4','family-eating-11','family-repair-1','family-repair-2','family-repair-3','u2','u3','u4']
+for(const id of excluded)assert.equal(wy().some(p=>p.id===id),false)
+assert.equal(fh('family-repair'),undefined)
+assert.doesNotMatch(JSON.stringify([...ch,...dh,...Coach.friends]),/ask (them )?(for a repeat|to slow down)|inkosaari chepp|artham kaaledu|nemmadigaa|malli chepp/i)
+assert.doesNotMatch(script,/Show repeat phrase|I asked them to repeat"\}\)|use a repeat request/)
+const prepared=new Set()
+scope.recordings=JSON.parse(read('audio/elevenlabs-playback.json'))
+scope.audioKeys=[...others]
+vm.runInNewContext('ai=recordings;for(const hash of audioKeys)cs.add(hash)',scope)
+for(const m of [...ch,...Coach.friends]){
+  const plan=qy(m,false,[...prepared])
+  if(m.kind==='lesson'){
+    assert.ok(plan.some(s=>s.kind==='pattern'))
+    assert.ok(plan.some(s=>s.kind==='listen'),m.id)
+  }
+  for(const s of plan){
+    if(s.kind==='teach')prepared.add(s.phrase.id)
+    if(s.kind==='preview')for(const p of s.lines){check(p);prepared.add(p.id)}
+    if(s.kind==='listen')assert.ok(s.options.includes(s.phrase.en)&&s.options.length>=2)
+    if(s.phrase)assert.ok(prepared.has(s.phrase.id),m.id+' '+s.phrase.id)
+    if(s.partner)assert.ok(prepared.has(s.partner.id),m.id+' '+s.partner.id)
+    if(s.choices)for(const p of s.choices.replies)assert.ok(prepared.has(p.id))
+  }
+  for(const s of qy(m,true,[])){
+    if(s.partner)assert.ok(prepared.has(s.partner.id))
+    if(s.phrase)assert.ok(prepared.has(s.phrase.id))
+  }
+}
+assert.equal(ch[5].id,'family-exchange-0')
+assert.equal(ch[10].id,'family-exchange-3')
+assert.equal(ch[14].id,'family-practice-1')
+assert.equal(ch[3].core.includes(get('doing-4')),true)
+assert.equal(qy(ch[0],false).filter(s=>s.kind==='preview').length,0)
+assert.equal(qy(ch[0],false).filter(s=>s.kind==='listen').length,3)
+assert.ok(qy(ch[5],false,[]).some(s=>s.kind==='preview'))
+assert.ok(!qy(ch[5],false,[...prepared]).some(s=>s.kind==='preview'))
+const now=new Date(2026,3,1,10).getTime()
+let skill=recordSkill({},'listen',true,'first',now)
+skill=recordSkill(skill,'speak',true,'first',now)
+skill=recordSkill(skill,'speak',true,'scene',now+400)
+assert.ok(!skill.mastered)
+assert.ok(!recordSkill(skill,'speak',true,'first',now+86400000).mastered)
+skill=recordSkill(skill,'speak',true,'scene',now+86400000)
+assert.equal(skill.mastered,true)
+assert.equal(recordSkill(skill,'listen',false,'scene').mastered,false)
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  const p=compose(i,j)
+  assert.ok(guide.identify(p.te)?.en)
+  assert.equal(guide.assess(p.te,p).score,100)
+}
+assert.match(guide.assess('నాకు కాఫీ వద్దు',compose(1,0)).tip,/don’t want.*kaavaali/)
+assert.equal(guide.assess('naa peru Maya',get('introduce-1')).score,undefined)
+console.log('Passed: activity order, prerequisites, excluded prompts, spoken patterns, listening and mastery.')

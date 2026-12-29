@@ -5,7 +5,7 @@ export function weave(course,lookup){
     ['Switch from an elder to a friend','Two people take turns on a call. Listen for who is speaking and change your reply.',[
       ['greet-2','greet-3','An elder checks in. Say you’re well and ask about them.'],
       ['fast-2','register-4','Your friend takes the phone. Answer casually and ask back.'],
-      ['fast-3','u3','You missed the question. Ask your friend to repeat it.'],
+      ['fast-3','doing-2','Say you’re working.'],
       ['g4','doing-4','Now you catch it. Tell your friend you’re studying.']]],
     ['Who’s in the photo?','You’re showing a family photo to a friend. Answer, then ask about their family.',[
       ['photo-who-1','photo-who-2','Point out your older sister.'],
@@ -58,8 +58,7 @@ export function weave(course,lookup){
       ['fast-2','register-4','Answer a casual greeting.'],
       ['local-2','place-3','Tell your friend you’re at the office.'],
       ['mixed-1','chat-meeting-over','Confirm your meeting is over.'],
-      ['doing-1','repair-1','An elder joins. Ask them to slow down politely.'],
-      ['doing-1','doing-2','Now answer the repeated question.']]],
+      ['doing-1','doing-2','An elder joins. Tell them you’re working.']]],
     ['Stay in the conversation','A friend calls with a problem. Ask about it, follow up and decide when to catch up again.',[
       ['story-1','why-1','Ask what happened.'],
       ['problem-1','why-3','Find out what happened next.'],
