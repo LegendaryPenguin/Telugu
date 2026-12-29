@@ -6,7 +6,7 @@ import {swaps} from './swaps.mjs'
 import {romanize} from './feedback.mjs'
 const read=p=>fs.readFileSync('dist/'+p,'utf8')
 const name=read('index.html').match(/assets\/speaking-[\w]+\.js/)[0]
-const script=read(name)
+const script=read(name).replace('return {...tools,...session,...local,Tab','return {testVoice:localTools,...tools,...session,...local,Tab')
 assert.ok(read('sw.js').includes(name))
 assert.equal(script.includes('lang:"te"'),false)
 const previous={course:{'family-greet':{completed:true,bestPct:95}},custom:[],cards:{},speakingReview:{}}
@@ -114,3 +114,61 @@ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
 assert.match(guide.assess('నాకు కాఫీ వద్దు',compose(1,0)).tip,/don’t want.*kaavaali/)
 assert.equal(guide.assess('naa peru Maya',get('introduce-1')).score,undefined)
 console.log('Passed: activity order, prerequisites, excluded prompts, spoken patterns, listening and mastery.')
+
+// Exercise the actual bundled voice UI with controlled input, without a mic or a laptop.
+assert.equal(typeof Coach.Say,'function')
+assert.equal(typeof Coach.Pair,'function')
+assert.ok(!script.includes('Recording saved for replay. Speech scoring is unavailable in this browser.'))
+const memory=new Map()
+scope.localStorage.setItem=(k,v)=>memory.set(k,v)
+scope.localStorage.getItem=k=>memory.get(k)??null
+scope.Blob=Blob
+scope.AbortSignal=AbortSignal
+scope.URL=URL
+let requests=[]
+scope.fetch=async (u,options)=>{
+  requests.push([u,options])
+  return {ok:true,json:async()=>u.endsWith('/pair')?{token:'x'.repeat(43)}:u.endsWith('/health')?
+      {ok:true,service:'Nischays Ai'}:{text:'నమస్తే'}}
+}
+const setup=vm.runInNewContext(`(function(){
+  let state=[],index=0
+  const ui={createElement:(tag,props,...children)=>typeof tag==='function'?tag({...props,children}):{tag,props,children},
+    useState:init=>{const i=index++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],v=>state[i]=v]},
+    useRef:v=>({current:v}),useEffect:()=>{}}
+  const api={React:ui,AudioButtons:()=>null,audio:{stop(){}},canRecord:()=>true,recognizer:{available:()=>true,
+      scoreAttempt:async()=>({heardText:'namaste!'})},useRecorder:()=>({status:'idle'}),phrases:wy()}
+  return {ui:Coach.testVoice(api,{...Coach,Bookmark:()=>null,label:v=>ui.createElement('label',{},v),text:v=>ui.createElement('p',{},v),button:(v,onClick)=>ui.createElement('button',{onClick},v)}),reset:()=>{index=0;state=[]},render:(c,props={})=>{index=0;return c(props)}}
+})()`,scope)
+const nodes=v=>Array.isArray(v)?v.flatMap(nodes):v&&typeof v==='object'?[v,...nodes(v.children)]:[]
+const scan=(tree,name)=>nodes(tree).find(n=>n.children?.includes(name))
+let screen=setup.render(setup.ui.Pair)
+assert.ok(scan(screen,'Connect local AI'))
+assert.equal(requests.length,0)
+nodes(screen).find(n=>n.tag==='input').props.onChange({target:{value:'code'}})
+await scan(setup.render(setup.ui.Pair),'Connect').props.onClick()
+assert.ok(scan(setup.render(setup.ui.Pair),'Local AI connected'))
+assert.equal(await setup.ui.transcribe(new Blob(['audio'])),'నమస్తే')
+assert.equal(requests.length,3)
+for(const [url,opt] of requests){
+  assert.equal(new URL(url).origin,'http://127.0.0.1:8765')
+  assert.equal(opt.redirect,'error')
+  if(!url.endsWith('/pair'))assert.equal(opt.headers.Authorization,'Bearer '+'x'.repeat(43))
+}
+memory.clear()
+setup.reset()
+const say=()=>setup.render(setup.ui.Say,{reply:get('greet-1'),onDone(){}})
+await scan(say(),'Tap to speak').props.onClick()
+const correct=say()
+assert.ok(scan(correct,'Continue'))
+assert.ok(!scan(correct,'One way to say it'))
+assert.ok(!scan(correct,'Got it'))
+assert.equal(requests.length,3)
+console.log('Passed: optional pairing, local requests, no unsolicited connection, one correct result.')
+setup.reset()
+const noMic=()=>setup.render(setup.ui.Say,{reply:get('greet-1'),onDone(){}})
+scan(noMic(),'Say it without recording · Compare').props.onClick()
+const compare=noMic()
+assert.ok(scan(compare,'Got it')&&scan(compare,'One way to say it'))
+assert.ok(!scan(compare,'✓ Meaning matches'))
+assert.equal(requests.length,3)

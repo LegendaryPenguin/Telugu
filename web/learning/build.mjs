@@ -20,7 +20,7 @@ if(fs.existsSync(archive)){
 const js='index-B9-32vDo.js',css='index-8oywATah.css'
 let source=read(out+'/assets/'+js)
 if(digest(source)!=='95a27c3a16db8f82083de2850109c0579cfdd127d4b5696eb5fbacd005fbdb81')throw Error('Unexpected course version. Check the adapter before updating.')
-const modules=['feedback','swaps','coaching','exchanges','path','session','practice','hub'].map(name=>read(path.join(dir,name+'.mjs')).replace(/^export /gm,'')).join('\n')
+const modules=['feedback','swaps','coaching','exchanges','path','session','practice','local','hub'].map(name=>read(path.join(dir,name+'.mjs')).replace(/^export /gm,'')).join('\n')
 function edit(start,end,replacement){
   const i=source.indexOf(start),j=end?source.indexOf(end,i+start.length):i+start.length
   if(i<0||j<0||source.lastIndexOf(start)!==i)throw Error('Missing or ambiguous integration point: '+start)
@@ -37,7 +37,7 @@ arrange(ch,lookup)
 for(const deck of [...rs,...ih])deck.phrases=deck.phrases.filter(p=>!['family-greet-4','family-repair-1','family-repair-2','family-repair-3','family-repair-4','family-eating-11','u2','u3','u4'].includes(p.id))
 Object.assign(dh.find(m=>m.id==='understanding'),{title:'Short answers',goal:'Give an answer or ask what a word means.'})
 Yr.splice(0,Yr.length,...ch,...dh)
-return createHub({React:S,warmup:Ky,choices:Pn,turnSteps:ma,canPlay:Wn,partnerVoice:te=>!!ai.partner?.[ri(te)],phrases:wy(),course:ch,lessonPhrases:hh,AudioButtons:Ve,
+return createHub({React:S,useRecorder:hs,canRecord:oi,recognizer:et,warmup:Ky,choices:Pn,turnSteps:ma,canPlay:Wn,partnerVoice:te=>!!ai.partner?.[ri(te)],phrases:wy(),course:ch,lessonPhrases:hh,AudioButtons:Ve,
   audio:Re,saveReview:wh,recordScore:Fr,useStore:gt,due:Ch,reviewId:ut.id,
   Penguin:ls,Household:gg,Recorder:Uy,ListenPacks:yg})
 })();
@@ -63,13 +63,10 @@ replace('[g,x]=S.useState(0),[b,M]=S.useState(0),[m,p]=S.useState([]),y=S.useRef
 replace('children:i[0].roman}),i[0].te','children:i[0].roman+" — "+i[0].en}),i[0].te')
 replace('function a(i){i.key==="Enter"&&(i.preventDefault(),n())}','function a(i){i.key==="Enter"&&i.target===document.body&&(i.preventDefault(),n())}')
 replace('s.jsx("p",{className:"mt-3 text-center text-xs font-semibold text-duo-hare",children:"Say it out loud a couple of times, then continue."})','s.jsx(Coach.TeachExtra,{phrase:e}),s.jsx("p",{className:"mt-3 text-center text-sm font-semibold text-duo-wolf",children:"Look away and say it once. Then check the example."})')
-// Recognition is a hypothesis. Save a grade only on Continue, never on a disputed take.
-edit('Qn=!a||dn!==void 0?re(ie,Ci):void 0;','v({heard:ie,score:Qn','Qn=Coach.guide.assess(ie,Ci).score;')
-edit('w.score!==void 0&&s.jsxs("div",{role:"status"','w.note&&s.jsx("p"', 'w.heard&&s.jsx(Coach.Feedback,{heard:w.heard,goal:z,onDispute:()=>v({...w,heard:"",score:void 0,note:"No score saved. Compare the example or record again."})}),')
-replace('onClick:()=>c(!h&&(w.score??0)>=pn,w.choice,w.score)','onClick:()=>Coach.confirmAttempt(z,w,h,c)')
-replace('children:z.roman}),n&&s.jsx("p"','children:z.roman}),s.jsx("p"')
-edit('!P&&w.score===void 0&&s.jsx("a"',']})]}),s.jsx(Yt','s.jsx(Coach.Bookmark,{phrase:z}),(h||w.score===void 0)&&s.jsx(Coach.SelfCheck,{take:w,update:v})')
-replace('children:"Which is closest to what you said?"','children:w.heard?s.jsxs(s.Fragment,{children:[Coach.romanize(w.heard)," · ",Coach.guide.assess(w.heard).en||"Meaning unclear. Choose your intent."]}):"Which is closest to what you said?"')
+// A single speech control for lessons, warmups and roleplays.
+edit('function Wy({reply:e,partner:t,','const By=5;', 'function Wy(props){return s.jsx(Coach.Say,props)}')
+replace('async function ds(e){const t=await fetch','async function ds(e){if(Coach.paired())return Coach.transcribe(e);const t=await fetch')
+replace('D.signal.aborted||Z.stt!=="whisper"||','D.signal.aborted||!Coach.paired()&&Z.stt!=="whisper"||')
 edit('a&&c&&s.jsxs("div",{className:"text-sm",children:[s.jsxs("span"', 'n==="error"&&s.jsx("div"', 'a&&s.jsx(Coach.Feedback,{heard:a.heardText,goal:Coach.guide.identify(e)}),')
 edit('function ag({phrase:e,onDone:t})','function ig(', 'function ag({phrase:e,onDone:t}){return s.jsx(Wy,{reply:e,localTranscription:false,onDone:(ok,choice,score)=>t(score===undefined?undefined:ok)})}')
 edit('h&&s.jsxs("p",{className:"text-sm",children:["Heard "', 'e.model.includes("[")','h&&s.jsx(Coach.Feedback,{heard:h}),s.jsx(Coach.Transcript,{line:L,pack:e}),')
@@ -81,20 +78,12 @@ replace('children:"My family phrases"','children:"My own phrases"')
 replace('en:t.trim(),roman:r.trim(),te:"",note:i.trim()','en:Coach.romanize(t.trim()),roman:Coach.romanize(r.trim()),te:"",note:Coach.romanize(i.trim())')
 replace('function xh(){return[...wy(),...Or().custom]}','function xh(){return[...wy(),...Or().custom.map(p=>({...p,roman:Coach.romanize(p.roman),en:Coach.romanize(p.en),note:Coach.romanize(p.note)}))]}')
 replace('const e=gt(f=>f.custom),[t,n]','const e=gt(f=>f.custom).map(p=>({...p,roman:Coach.romanize(p.roman),en:Coach.romanize(p.en),note:Coach.romanize(p.note)})),[t,n]')
-replace('A.status==="recording"?"Finish recording":L?"Checking speech…":w?"Record again":"Record my reply"','A.status==="recording"?"Finish recording":L?"Listening…":w?"Try again":et.available()&&!l&&!xe?"Check my words":"Record my reply"')
-replace('R&&s.jsxs("div",{className:', 'et.available()&&!l&&!xe&&s.jsx("p",{className:"tc-copy",children:"Your browser may send speech to its recognition service. For private playback, choose Record only."}),R&&s.jsxs("div",{className:')
-replace('A.status==="recording"&&s.jsx("p",{role:"status"', 'et.available()&&!l&&!xe&&oi()&&!k&&s.jsx("button",{type:"button",className:"tc-btn link",onClick:()=>{Re.stop();v(undefined);I(undefined);A.start()},children:"Record only • listen back"}),A.status==="recording"&&s.jsx("p",{role:"status"')
-
 replace('Try the conversation with a family member.', 'Try this with a friend or relative.')
 replace('n>0&&e.kind!=="roleplay"&&!e.unit','n>0&&e.kind!=="roleplay"&&!e.unit&&e.id!==ut.id')
 
 
 replace('v.review&&A&&(j??0)>=pn&&wh(k.id,null)','A&&(j??0)>=pn&&wh(k.id,null)')
 
-replace('repairPhrase:n.id==="family-eating"?tl.repeat.roman:void 0,','')
-replace('repairPhrase:o="inkosaari cheppandi",','')
-edit('onClick:F,children:p?"Replay the repeat"', 'onClick:()=>{d(!f),g(!0)},children:f?', '')
-edit('x&&s.jsxs("p",{className:"text-sm text-duo-wolf",children:["Say "', 'f&&s.jsxs("p",{className:"text-sm font-semibold text-duo-wolf",children:[t.roman','')
 replace('I handled a follow-up, or asked for a repeat and then answered.','I handled a follow-up in my own words.')
 replace(' Ask one real question and use a repeat request if you need it.','')
 replace('Ask for a repeat or repeat the direction back.","inkosaari cheppandi."','Confirm the direction and thank them.","sare, thanks!"')

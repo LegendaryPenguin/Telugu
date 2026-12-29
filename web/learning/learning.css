@@ -66,3 +66,18 @@ main,section,.tc-list>*{min-width:0}
 .tc-filters .tc-btn{flex:1 0 125px;font-size:.88rem}
 .tc-example .tc-btn{width:100%}
 .tc-hero progress + .tc-copy{font-size:.91rem;margin-top:3px}
+.tc-mic{display:grid;gap:12px;margin:6px 0}
+.tc-muted,.tc-warn{font-size:.89rem;font-weight:650;line-height:1.45;color:#526782}
+.tc-warn{color:#8c410a}
+.tc-muted .tc-btn.link{font-size:inherit;padding:0;min-height:32px}
+.tc-say{gap:14px;margin-top:10px}
+.tc-say .tc-btn.primary,.tc-mic .tc-btn.primary{min-height:54px;font-size:1.07rem}
+.tc-say audio{max-width:100%}
+.tc-bubble,.tc-you{padding:15px 18px;background:#e9f0ff;border-radius:20px 20px 20px 4px;overflow-wrap:anywhere}
+.tc-bubble>.tc-label,.tc-you>.tc-label{margin-bottom:5px}
+.tc-you{background:#dff8ef;border-radius:20px 20px 4px 20px;text-align:right}
+.tc-bubble summary,.tc-you summary{font-size:.93rem}
+.tc-say .tc-panel{gap:12px}
+.tc-say .tc-panel .tc-btn,.tc-say .tc-example{margin-top:0}
+.tc-say .tc-feedback{gap:5px}
+.tc-say .tc-title{font-size:1.25rem}

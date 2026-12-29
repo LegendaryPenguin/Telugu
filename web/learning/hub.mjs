@@ -3,6 +3,7 @@ export function createHub(api) {
   const {createElement:h,useState,useEffect}=React
   const tools=practiceTools(api)
   const session=sessions(api,tools)
+  const local=localTools(api,tools)
   const {friends,storage,button,text,label,Example,Pattern,get,position}=tools
   const units=[...new Set(course.map(m=>m.unit))]
   const title=t=>h('h2',{className:'tc-title'},t)
@@ -52,7 +53,7 @@ export function createHub(api) {
         fold('Browse all '+Object.keys(guides).length+' patterns',course.filter(m=>m.kind==='lesson').map(m=>m.id.slice(7)).map(key=>fold(guides[key][0]+' · '+api.course.find(m=>m.id==='family-'+key).title,h(Pattern,{lesson:key,initial:true}),key))),
         button('Practice sounds in English letters',()=>open('primer'),'link'))
     }
-    if(tab==='talk')return h('div',{className:'tc-list'},fold('Build your own sentences',h(session.Builder,{full:true})),h(Situation,{open}),
+    if(tab==='talk')return h('div',{className:'tc-list'},h(local.Pair),fold('Build your own sentences',h(session.Builder,{full:true})),h(Situation,{open}),
       text('Use the mic for speech recognition or practice without recording. Your browser may send audio to its speech service. For playback alone, use the voice note below.'),
       fold('Practice a voice note and listen back',h(Drill,{module:friends[pick]})))
     if(tab==='review')return h('section',{className:'tc-list'},label('Review • Listen and speak'),title('What needs another try?'),
@@ -95,5 +96,5 @@ export function createHub(api) {
     return h('div',{className:'tc-nav'},[['today','Today','M4 11L12 4l8 7v9h-6v-6h-4v6H4z'],['course','Course','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'],['talk','Speak','M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4'],['review','Review','M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2']].map(([id,name,path])=>
       button(h(React.Fragment,null,h('svg',{width:21,height:21,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinejoin:'round',strokeLinecap:'round','aria-hidden':true},h('path',{d:path})),name),()=>{audio.stop();select(id);window.scrollTo(0,0)},tab===id?'active':'',{key:id,'aria-current':tab===id?'page':undefined})))
   }
-  return {...tools,...session,Tab,Navigation,romanize}
+  return {...tools,...session,...local,Tab,Navigation,romanize}
 }
